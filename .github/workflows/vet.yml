@@ -60,4 +60,5 @@ jobs:
         if: env.CODE != '0'
         run: |
           gh pr comment "$PR" --body-file report.md
-          [ "$CODE" == 2 ] && echo "::warning::FAULT, re-run this job later" || true
+          [ "$CODE" == 2 ] && echo "::error::FAULT (our side): re-run this job later" || echo "::error::REJECTED, see the PR comment"
+          exit 1
