@@ -1,0 +1,101 @@
+"""python test_vet.py [--online]   (online judges real planets and eclipsing binaries from MAST; slow on first run)"""
+import sys
+
+import numpy as np
+
+import vet
+
+
+def synthetic(depth=2000e-6, period=3.3, t0=1500.0, dur=0.1, odd_depth=None, secondary=0.0, seed=0):
+    rng = np.random.default_rng(seed)
+    time = np.concatenate([np.arange(s, s + 27, 2 / 1440) for s in (1490, 1520, 1550)])
+    flux = 1 + rng.normal(0, 1000e-6, time.size)
+    phase = ((time - t0) / period + 0.5) % 1 - 0.5
+    epoch = np.round((time - t0) / period).astype(int)
+    intr = np.abs(phase) < dur / period / 2
+    flux[intr] -= np.where(epoch[intr] % 2 == 1, odd_depth if odd_depth is not None else depth, depth)
+    flux[np.abs(np.abs(phase) - 0.5) < dur / period / 2] -= secondary
+    return time, flux
+
+
+def verdict(time, flux, period=3.3, t0=1500.0, dur=0.1):
+    return {n: ok for n, ok, _ in vet.checks(vet.measure(time, flux, period, t0, dur))}
+
+
+def offline():
+    planet = verdict(*synthetic())
+    assert all(planet.values()), planet
+    m = vet.measure(*synthetic(), 3.3, 1500.0, 0.1)
+    assert abs(m["depth_ppm"] - 2000) < 100, m
+    f = vet.fold(*synthetic(), 3.3, 1500.0, 0.1)
+    assert len(f) == 60 and min(y for _, y in f) < -1500 and abs(f[0][1]) < 300, f  # dip in the middle, flat edges
+    assert not verdict(*synthetic(), period=3.7)["signal"]  # wrong period folds noise
+    assert not verdict(*synthetic(depth=100e-6))["signal"]  # too weak
+    assert not verdict(*synthetic(odd_depth=1000e-6))["odd/even"]  # EB at twice the period
+    assert not verdict(*synthetic(secondary=1000e-6))["secondary"]  # EB secondary eclipse: implied albedo >> 1
+    assert verdict(*synthetic(secondary=10e-6))["secondary"]  # faint secondary a planet could make
+    big = vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"rp_rearth": 30.0, "rstar": 2.0}
+    assert not {n: ok for n, ok, _ in vet.checks(big)}["radius"]  # too big to be a planet
+    cen = lambda c: {n: ok for n, ok, _ in vet.checks(vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"centroid": c})}["centroid"]
+    assert not cen({"offset_arcsec": 20.9, "offset_sigma": 16.1, "sectors": 4})  # TOI-854: blend a pixel away
+    assert cen({"offset_arcsec": 7.9, "offset_sigma": 22.1, "sectors": 4})  # TOI-270 d: real, within half a pixel
+    assert cen({"offset_arcsec": 30.0, "offset_sigma": 1.0, "sectors": 1})  # far but not significant
+    assert cen({"skipped": "saturated star"})
+    assert vet.same_signal(3.3, 6.6) and vet.same_signal(3.3, 3.305) and not vet.same_signal(3.3, 4.1)
+    assert not vet.same_signal(5.66048, 11.3797)  # TOI-270 c/d: near 2:1 resonance is a real planet, not an alias
+    ok = {"tic": 1, "period_days": 3.3, "t0_btjd": 1500, "duration_hours": 2.4}
+    assert np.allclose(vet.parse(ok), (1, 3.3, 1500.0, 0.1))
+    vet.parse(ok | {"period_days": 1.408, "duration_hours": 0.31})  # WD 1856+534 b: an 18-minute transit is real
+    for bad in ({}, ok | {"tic": "x"}, ok | {"period_days": 0.01}, ok | {"duration_hours": 30}, ok | {"t0_btjd": 2460000}):
+        try:
+            vet.parse(bad)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+    print("offline ok")
+
+
+# real TESS data, judged with the catalogs hidden: (tic, period_days, t0_btjd, duration_hours)
+PLANETS = {
+    "WASP-18 b": (100100827, 0.9414525, 3205.353322, 2.05),
+    "TOI-270 b": (259377017, 3.36016, 1387.0908, 1.5),
+    "TOI-270 c": (259377017, 5.66048, 1389.5033, 1.5),
+    "TOI-270 d": (259377017, 11.3797, 1389.6741, 2.0),
+    "TOI-480 b": (317548889, 6.86595824422574, 1469.562003, 3.45576104475193),  # saturated star: centroid test must skip, not fail
+}
+EBS = {  # TOIs dispositioned as eclipsing binaries (TFOPWG: FP)
+    "TOI-147": (220435095, 3.42310017313899, 3185.36556, 2.43775826059659),
+    "TOI-207": (260271203, 5.64928534420493, 1330.097007, 4.04240463488386),
+    "TOI-219": (260609205, 4.46177548270279, 3184.852236, 5.45324943220963),
+    "TOI-236": (9727392, 4.534451, 1355.325711, 4.936391),
+    "TOI-242": (120585579, 6.340315, 1357.778211, 4.249306),
+    "TOI-4420": (362709886, 4.725931727302696, 2363.151122, 2.7740362017715796),
+    "TOI-4116": (198616607, 3.6311361860080797, 2718.858498, 2.9208050112642714),
+    "TOI-854": (160222069, 5.8508237320200465, 2089.0623, 3.445882560150305),  # blend: only the centroid test catches it
+}
+
+
+def online():
+    sub = lambda tic, p, t0, d: {"tic": tic, "period_days": p, "t0_btjd": t0, "duration_hours": d}
+    verdict, lines, _ = vet.vet(sub(*PLANETS["WASP-18 b"]))
+    assert verdict == "REJECTED" and "known signal" in lines[0], lines
+    real = vet.known_periods
+    vet.known_periods = lambda: {}  # pretend nobody has found any of these
+    try:
+        for name, args in PLANETS.items():
+            verdict, lines, _ = vet.vet(sub(*args))
+            print(name, verdict)
+            assert verdict == "ACCEPTED", (name, lines)
+        for name, args in EBS.items():
+            verdict, lines, _ = vet.vet(sub(*args))
+            print(name, verdict, [l for l in lines if "FAIL" in l])
+            assert verdict == "REJECTED", (name, lines)
+    finally:
+        vet.known_periods = real
+    print("online ok")
+
+
+if __name__ == "__main__":
+    offline()
+    if "--online" in sys.argv:
+        online()

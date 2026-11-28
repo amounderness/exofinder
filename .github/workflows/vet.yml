@@ -1,0 +1,63 @@
+# The judge. A PR adds one candidates/<tic>-<name>.json; this re-measures it from MAST and, if it passes,
+# commits it to main (with vetting results and the PR author as handle) and closes the PR.
+# pull_request_target + never checking out PR code: the submission is read as a data blob only.
+name: vet
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+concurrency: vet # one at a time, so two PRs can't both claim the same signal
+jobs:
+  vet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Read submission
+        run: |
+          files=$(gh pr diff "$PR" --name-only)
+          if [ "$(printf '%s\n' "$files" | wc -l)" -ne 1 ] || ! [[ "$files" =~ ^candidates/[0-9]+-[a-z0-9-]+\.json$ ]] || [ -e "$files" ]; then
+            gh pr comment "$PR" --body "**REJECTED**: a PR must add exactly one new file named \`candidates/<tic>-<name>.json\` (lowercase name) and change nothing else."
+            exit 1
+          fi
+          git fetch -q origin "pull/$PR/head"
+          git show "FETCH_HEAD:$files" > /tmp/submission.json
+          tic=$(jq -r .tic /tmp/submission.json 2>/dev/null || true)
+          if [[ "$files" != "candidates/$tic-"* ]]; then
+            gh pr comment "$PR" --body "**REJECTED**: filename must start with the candidate's TIC (\`candidates/$tic-...json\`)."
+            exit 1
+          fi
+          echo "FILE=$files" >> "$GITHUB_ENV"
+      - name: Vet
+        run: |
+          set +e
+          python vet.py /tmp/submission.json --handle "$AUTHOR" --out "$FILE" > report.md
+          echo "CODE=$?" >> "$GITHUB_ENV"
+          cat report.md
+      - name: Accept
+        if: env.CODE == '0'
+        run: |
+          git config user.name "exofinder-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$FILE"
+          git commit -qm "accept $FILE from @$AUTHOR (#$PR)"
+          git push -q origin main
+          gh pr comment "$PR" --body-file report.md
+          gh pr close "$PR"
+          gh workflow run pages.yml # pushes made with GITHUB_TOKEN don't trigger workflows
+      - name: Reject or fault
+        if: env.CODE != '0'
+        run: |
+          gh pr comment "$PR" --body-file report.md
+          [ "$CODE" == 2 ] && echo "::warning::FAULT, re-run this job later" || true

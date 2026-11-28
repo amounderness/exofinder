@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""Vet a transit candidate against public TESS light curves.
+
+    python vet.py candidate.json [--handle LOGIN] [--out PATH]
+
+Prints a markdown report. Exit 0 = ACCEPTED, 1 = REJECTED, 2 = FAULT (archive/network error, retry).
+The submitter's numbers are only a pointer: depth, SNR and every check are re-measured from MAST data.
+"""
+import argparse
+import csv
+import io
+import json
+import pathlib
+import sys
+import urllib.request
+from datetime import datetime, timezone
+
+import numpy as np
+
+import centroid
+
+MIN_SNR = 7.1  # TESS SPOC detection threshold
+MIN_TRANSITS = 3
+MAX_ODD_EVEN_SIGMA = 4.0  # 3 sigma failed a real 174 ppm planet (TOI-6054); EBs caught by this sat at 4.8-8.7
+# at high SNR tiny odd/even systematics are "significant"; EBs differ by a lot, so also require size
+MAX_FRACTION = 0.1
+# a significant secondary is fine only if a planet could make it: implied geometric albedo <= 1 (Kepler Robovetter's test)
+MAX_SECONDARY_SNR = 3.0  # held-out EBs TOI-4420/4116 sit at 3.1 with albedo 1.8/3.4; real planets in the tests stay < 1.3 (WASP-18 b: 42, albedo 0.37)
+MAX_ALBEDO = 1.0
+# ponytail: depth is not corrected for blended light, so this under-flags diluted EBs; add TIC contamination ratio if they slip through
+MAX_RADIUS_EARTH = 2 * 11.21  # 2 Jupiter radii; the most inflated known hot Jupiters reach ~2.1
+HARMONICS = (1 / 3, 1 / 2, 1, 2, 3)
+PERIOD_TOL = 0.002  # true aliases are exact harmonics; near-resonant real planets sit ~0.5-2% off (TOI-270 d/c = 2.010)
+AUTHORS = ("SPOC", "TESS-SPOC", "QLP")  # first one with data wins, so everyone is judged on the same light curve
+ROOT = pathlib.Path(__file__).parent
+CATALOGS = {
+    "TOI": ("https://exofop.ipac.caltech.edu/tess/download_toi.php?sort=toi&output=csv", "TIC ID", "Period (days)"),
+    "CTOI": ("https://exofop.ipac.caltech.edu/tess/download_ctoi.php?sort=ctoi&output=csv", "TIC ID", "Period (days)"),
+    "confirmed": (
+        "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+tic_id,pl_orbper+from+pscomppars"
+        "+where+tic_id+is+not+null&format=csv",
+        "tic_id",
+        "pl_orbper",
+    ),
+}
+
+
+class Fault(Exception):
+    """Our side failed (archive down etc.), not the candidate."""
+
+
+def parse(sub):
+    """Validate a submission dict; returns (tic, period_days, t0_btjd, duration_days) or raises ValueError."""
+    try:
+        tic, p, t0, dur_h = int(sub["tic"]), float(sub["period_days"]), float(sub["t0_btjd"]), float(sub["duration_hours"])
+    except (KeyError, TypeError, ValueError) as e:
+        raise ValueError(f"need numeric tic, period_days, t0_btjd, duration_hours ({e})")
+    if not (0 < tic and 0.2 <= p <= 1000 and 1000 < t0 < 10000 and 0.25 <= dur_h <= 24 * 0.25 * p):
+        raise ValueError("out of range: 0.2 <= period_days <= 1000, t0_btjd is BJD-2457000, 0.25h <= duration <= period/4")
+    return tic, p, t0, dur_h / 24
+
+
+def measure(time, flux, period, t0, dur):
+    """Box-model metrics of a flattened, normalised light curve at a fixed ephemeris."""
+    phase = ((time - t0) / period + 0.5) % 1 - 0.5
+    epoch = np.round((time - t0) / period).astype(int)
+    half = dur / period / 2
+    intr = np.abs(phase) < half
+    sec = np.abs(np.abs(phase) - 0.5) < half
+    out = (np.abs(phase) > 1.5 * half) & ~sec
+    cadence = np.median(np.diff(time))
+    per_dur = max(dur / cadence, 1)
+    base = np.median(flux[out])
+
+    # noise on the transit timescale, so red noise counts against the signal
+    bins = np.floor((time[out] - time[0]) / dur).astype(int)
+    counts = np.bincount(bins)
+    means = np.bincount(bins, flux[out])[counts > per_dur / 2] / counts[counts > per_dur / 2]
+    sigma = 1.4826 * np.median(np.abs(means - np.median(means)))
+
+    def depth_snr(mask):
+        n = mask.sum()
+        if n == 0 or sigma == 0:
+            return 0.0, 0.0, np.inf
+        d = base - flux[mask].mean()
+        err = sigma / np.sqrt(n / per_dur)
+        return d, d / err, err
+
+    depth, snr, _ = depth_snr(intr)
+    odd, _, e_odd = depth_snr(intr & (epoch % 2 == 1))
+    even, _, e_even = depth_snr(intr & (epoch % 2 == 0))
+    sec_depth, sec_snr, _ = depth_snr(sec)
+    ep, n = np.unique(epoch[intr], return_counts=True)
+    return {
+        "depth_ppm": round(depth * 1e6, 1),
+        "snr": round(snr, 2),
+        "n_transits": int((n >= per_dur / 2).sum()),
+        "odd_even_sigma": round(abs(odd - even) / np.hypot(e_odd, e_even), 2) if np.isfinite(e_odd + e_even) else None,
+        "odd_even_frac": round(abs(odd - even) / depth, 3) if depth > 0 else None,
+        "secondary_snr": round(sec_snr, 2),
+        "secondary_depth_ppm": round(sec_depth * 1e6, 1),
+        # a/Rs ~ P / (pi T) for a central transit, so reflected light can be at most depth * (pi T / P)^2
+        "albedo": round(sec_depth / (depth * (np.pi * dur / period) ** 2), 2) if depth > 0 else None,
+    }
+
+
+def fold(time, flux, period, t0, dur, n=60):
+    """Binned light curve around mid-transit, for the site: [[hours, flux - 1 in ppm]] over +-1.5 durations."""
+    hours = (((time - t0) / period + 0.5) % 1 - 0.5) * period * 24
+    edges = np.linspace(-1, 1, n + 1) * min(1.5 * dur, period / 2) * 24
+    idx = np.digitize(hours, edges) - 1
+    ok = (idx >= 0) & (idx < n)
+    counts = np.bincount(idx[ok], minlength=n)
+    sums = np.bincount(idx[ok], flux[ok], minlength=n)
+    mids = (edges[:-1] + edges[1:]) / 2
+    return [[round(float(h), 3), round(float(s_ / c - 1) * 1e6)] for h, s_, c in zip(mids, sums, counts) if c]
+
+
+def checks(m):
+    """[(name, passed, detail)] for metrics from measure()."""
+    oe, frac = m["odd_even_sigma"], m["odd_even_frac"]
+    ag, rp = m.get("albedo"), m.get("rp_rearth")
+    big_sec = m["secondary_snr"] >= MAX_SECONDARY_SNR and ag is not None and ag > MAX_ALBEDO
+    return [
+        ("signal", m["snr"] >= MIN_SNR and m["depth_ppm"] > 0, f"SNR {m['snr']} (need >= {MIN_SNR}), depth {m['depth_ppm']} ppm"),
+        ("transits", m["n_transits"] >= MIN_TRANSITS, f"{m['n_transits']} covered (need >= {MIN_TRANSITS})"),
+        (
+            "odd/even",
+            oe is not None and (oe < MAX_ODD_EVEN_SIGMA or (frac is not None and frac < MAX_FRACTION)),
+            f"depths differ by {oe} sigma, {frac} of depth (fails if >= {MAX_ODD_EVEN_SIGMA} sigma and >= {MAX_FRACTION}); EB at 2x period?",
+        ),
+        (
+            "secondary",
+            not big_sec,
+            f"phase 0.5: SNR {m['secondary_snr']}, {m['secondary_depth_ppm']} ppm, implied albedo {ag} (fails if SNR >= {MAX_SECONDARY_SNR} and albedo > {MAX_ALBEDO})",
+        ),
+        (
+            "radius",
+            rp is None or rp <= MAX_RADIUS_EARTH,
+            f"{rp} Earth radii for a {m.get('rstar')} R_sun star (need <= {MAX_RADIUS_EARTH:.1f}, 2 R_Jup)" if rp else "stellar radius unknown, not checked",
+        ),
+    ] + ([centroid_check(m["centroid"])] if "centroid" in m else [])
+
+
+def centroid_check(c):
+    if "skipped" in c:
+        return ("centroid", True, f"not checked: {c['skipped']}")
+    off, sig = c["offset_arcsec"], c["offset_sigma"]
+    blend = off > centroid.MAX_OFFSET_ARCSEC and sig >= centroid.MAX_OFFSET_SIGMA
+    return (
+        "centroid",
+        not blend,
+        f"dimming source {off}\" from the target ({sig} sigma, {c['sectors']} sectors; fails if > {centroid.MAX_OFFSET_ARCSEC}\" and >= {centroid.MAX_OFFSET_SIGMA} sigma): blend from a neighbouring star?",
+    )
+
+
+def fetch(tic):
+    """Download and stitch the TESS light curve vet.py judges with. Returns (author, sectors, LightCurve) or None."""
+    import lightkurve as lk
+
+    try:
+        for author in AUTHORS:
+            sr = lk.search_lightcurve(f"TIC {tic}", mission="TESS", author=author, exptime=120 if author == "SPOC" else None)
+            if len(sr):
+                break
+        else:
+            return None
+        lc = sr.download_all(quality_bitmask="default").stitch().remove_nans()
+    except Exception as e:
+        raise Fault(f"MAST: {e}")
+    return author, [int(s) for s in sorted(set(sr.table["sequence_number"]))], lc
+
+
+def window(lc, dur):
+    """Detrending window in cadences (odd): 3 transit durations, at least half a day."""
+    return int(max(3 * dur, 0.5) / np.median(np.diff(lc.time.value))) | 1
+
+
+def load(tic, period, t0, dur):
+    """fetch() then flatten with the transits masked. Returns (author, sectors, time, flux) or None."""
+    data = fetch(tic)
+    if data is None:
+        return None
+    author, sectors, lc = data
+    flat = lc.flatten(window_length=window(lc, dur), mask=lc.create_transit_mask(period, t0, 1.5 * dur))
+    keep = np.isfinite(flat.flux.value)
+    return author, sectors, flat.time.value[keep], np.asarray(flat.flux.value[keep], float)
+
+
+def star(tic):
+    """(radius in R_sun, TESS magnitude, (pmRA, pmDEC) in mas/yr) from TIC v8; missing values are None / 0."""
+    from astroquery.mast import Catalogs
+
+    try:
+        t = Catalogs.query_criteria(catalog="Tic", ID=tic)
+    except Exception as e:
+        raise Fault(f"TIC: {e}")
+    val = lambda k: float(t[k][0]) if len(t) and np.isfinite(t[k][0]) else None
+    return val("rad"), val("Tmag"), (val("pmRA") or 0.0, val("pmDEC") or 0.0)
+
+
+def same_signal(p1, p2):
+    return any(abs(p1 / p2 - h) < PERIOD_TOL * h for h in HARMONICS)
+
+
+def known_periods():
+    """{tic: [(source, period)]} from TOI, CTOI and confirmed-planet lists."""
+    known = {}
+    for name, (url, tic_col, p_col) in CATALOGS.items():
+        try:
+            with urllib.request.urlopen(url, timeout=120) as r:
+                rows = list(csv.DictReader(io.TextIOWrapper(r, "utf-8")))
+        except Exception as e:
+            raise Fault(f"{name} catalog: {e}")
+        for row in rows:
+            try:
+                known.setdefault(int(row[tic_col].replace("TIC", "")), []).append((name, float(row[p_col])))
+            except ValueError:
+                pass  # blank period (single transits etc.)
+    return known
+
+
+def accepted(skip=None):
+    """Already-accepted candidates in this repo."""
+    files = sorted((ROOT / "candidates").glob("*.json"))
+    return [(f, json.loads(f.read_text())) for f in files if skip is None or f.resolve() != pathlib.Path(skip).resolve()]
+
+
+def vet(sub, path=None):
+    """Returns (verdict, report_lines, metrics). Raises Fault on our-side errors."""
+    try:
+        tic, period, t0, dur = parse(sub)
+    except ValueError as e:
+        return "REJECTED", [f"- bad submission: {e}"], {}
+    for f, c in accepted(skip=path):
+        if c["tic"] == tic and same_signal(c["period_days"], period):
+            return "REJECTED", [f"- already claimed in `{f.name}` by @{c.get('handle')}"], {}
+    hits = [(abs(np.log(p / period)), source, p) for source, p in known_periods().get(tic, []) if same_signal(p, period)]
+    if hits:
+        _, source, p = min(hits)
+        return "REJECTED", [f"- known signal: {source} period {p} d"], {}
+    data = load(tic, period, t0, dur)
+    if data is None:
+        return "REJECTED", [f"- no {'/'.join(AUTHORS)} light curve on MAST for TIC {tic}"], {}
+    author, sectors, time, flux = data
+    m = measure(time, flux, period, t0, dur) | {"author": author, "sectors": sectors}
+    m["fold"] = fold(time, flux, period, t0, dur)
+    rs, tmag, pm = star(tic)
+    if rs and m["depth_ppm"] > 0:
+        m |= {"rstar": round(rs, 2), "rp_rearth": round(np.sqrt(m["depth_ppm"] * 1e-6) * rs * 109.1, 1)}
+    results = checks(m)
+    if all(ok for _, ok, _ in results):  # pixel files are big; only fetch them for a candidate that otherwise passes
+        if tmag is not None and tmag < centroid.SATURATED_TMAG:
+            m["centroid"] = {"skipped": f"saturated star (Tmag {tmag:.1f})"}
+        else:
+            try:
+                m["centroid"] = centroid.offset(tic, period, t0, dur, author, pm) or {"skipped": "transit not measurable in the pixels"}
+            except Exception as e:
+                raise Fault(f"pixel data: {e}")
+        results = checks(m)
+    lines = [f"- data: {author}, sectors {m['sectors']}"] + [f"- {'PASS' if ok else 'FAIL'} {n}: {d}" for n, ok, d in results]
+    return ("ACCEPTED" if all(ok for _, ok, _ in results) else "REJECTED"), lines, m
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("candidate")
+    ap.add_argument("--handle", help="GitHub login to credit (CI sets this from the PR author)")
+    ap.add_argument("--out", help="on ACCEPTED, write the candidate plus vetting results here")
+    a = ap.parse_args()
+    try:
+        sub = json.loads(pathlib.Path(a.candidate).read_text())
+        if not isinstance(sub, dict):
+            raise ValueError("not a JSON object")
+    except ValueError as e:
+        print(f"**REJECTED**\n\n- unreadable JSON: {e}")
+        return 1
+    try:
+        verdict, lines, m = vet(sub, a.candidate)
+    except Fault as e:
+        print(f"**FAULT** (our side, will be retried)\n\n- {e}")
+        return 2
+    except Exception as e:  # a crash is our bug, not the candidate's fault
+        print(f"**FAULT** (vet.py crashed, maintainers notified via the failed run)\n\n- {type(e).__name__}: {e}")
+        return 2
+    print(f"**{verdict}** TIC {sub.get('tic')} P={sub.get('period_days')} d\n\n" + "\n".join(lines))
+    if verdict == "ACCEPTED" and a.out:
+        keep = {k: sub[k] for k in ("tic", "period_days", "t0_btjd", "duration_hours", "model", "notes") if k in sub}
+        rec = keep | {"handle": a.handle, "accepted": datetime.now(timezone.utc).date().isoformat(), "vet": m}
+        pathlib.Path(a.out).write_text(json.dumps(rec, indent=2) + "\n")
+    return 0 if verdict == "ACCEPTED" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
