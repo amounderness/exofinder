@@ -1,5 +1,6 @@
-# The judge. A PR adds one candidates/<tic>-<name>.json; this re-measures it from MAST and, if it passes,
-# commits it to main (with vetting results and the PR author as handle) and closes the PR.
+# The judge. A PR adds one candidates/<tic>-<name>.json; this re-measures it from MAST. Passing signals are
+# committed to candidates/ (with vetting results and the PR author as handle) and the PR is closed; signals that
+# were measured and ruled out are committed to checked/ so the site lists them too, and the PR stays open to fix.
 # pull_request_target + never checking out PR code: the submission is read as a data blob only.
 name: vet
 on:
@@ -42,20 +43,26 @@ jobs:
       - name: Vet
         run: |
           set +e
-          python vet.py /tmp/submission.json --handle "$AUTHOR" --out "$FILE" > report.md
+          python vet.py /tmp/submission.json --handle "$AUTHOR" --record "$(basename "$FILE")" > report.md
           echo "CODE=$?" >> "$GITHUB_ENV"
           cat report.md
+      - name: Save result
+        if: env.CODE != '2'
+        run: |
+          name=$(basename "$FILE")
+          [ "$CODE" == 0 ] && git rm -q --ignore-unmatch "checked/$name" # a fixed resubmission replaces its earlier rejection
+          git add -A -- candidates $([ -d checked ] && echo checked)
+          git diff --cached --quiet && exit 0 # nothing worth keeping (malformed, duplicate, no data)
+          git config user.name "exofinder-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "$([ "$CODE" == 0 ] && echo accept || echo rule out) $name from @$AUTHOR (#$PR)"
+          git push -q origin main
+          gh workflow run pages.yml # pushes made with GITHUB_TOKEN don't trigger workflows
       - name: Accept
         if: env.CODE == '0'
         run: |
-          git config user.name "exofinder-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$FILE"
-          git commit -qm "accept $FILE from @$AUTHOR (#$PR)"
-          git push -q origin main
           gh pr comment "$PR" --body-file report.md
           gh pr close "$PR"
-          gh workflow run pages.yml # pushes made with GITHUB_TOKEN don't trigger workflows
       - name: Reject or fault
         if: env.CODE != '0'
         run: |

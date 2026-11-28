@@ -227,21 +227,21 @@ def accepted(skip=None):
 
 
 def vet(sub, path=None):
-    """Returns (verdict, report_lines, metrics). Raises Fault on our-side errors."""
+    """Returns (verdict, report_lines, metrics); metrics["failed"] names what failed. Raises Fault on our-side errors."""
     try:
         tic, period, t0, dur = parse(sub)
     except ValueError as e:
-        return "REJECTED", [f"- bad submission: {e}"], {}
+        return "REJECTED", [f"- bad submission: {e}"], {"failed": ["bad submission"]}
     for f, c in accepted(skip=path):
         if c["tic"] == tic and same_signal(c["period_days"], period):
-            return "REJECTED", [f"- already claimed in `{f.name}` by @{c.get('handle')}"], {}
+            return "REJECTED", [f"- already claimed in `{f.name}` by @{c.get('handle')}"], {"failed": ["claimed"]}
     hits = [(abs(np.log(p / period)), source, p) for source, p in known_periods().get(tic, []) if same_signal(p, period)]
     if hits:
         _, source, p = min(hits)
-        return "REJECTED", [f"- known signal: {source} period {p} d"], {}
+        return "REJECTED", [f"- known signal: {source} period {p} d"], {"failed": ["known"], "known": {"source": source, "period_days": p}}
     data = load(tic, period, t0, dur)
     if data is None:
-        return "REJECTED", [f"- no {'/'.join(AUTHORS)} light curve on MAST for TIC {tic}"], {}
+        return "REJECTED", [f"- no {'/'.join(AUTHORS)} light curve on MAST for TIC {tic}"], {"failed": ["no data"]}
     author, sectors, time, flux = data
     m = measure(time, flux, period, t0, dur) | {"author": author, "sectors": sectors}
     m["fold"] = fold(time, flux, period, t0, dur)
@@ -259,14 +259,27 @@ def vet(sub, path=None):
                 raise Fault(f"pixel data: {e}")
         results = checks(m)
     lines = [f"- data: {author}, sectors {m['sectors']}"] + [f"- {'PASS' if ok else 'FAIL'} {n}: {d}" for n, ok, d in results]
-    return ("ACCEPTED" if all(ok for _, ok, _ in results) else "REJECTED"), lines, m
+    m["failed"] = [n for n, ok, _ in results if not ok]
+    return ("REJECTED" if m["failed"] else "ACCEPTED"), lines, m
+
+
+def record(sub, verdict, m, handle, name):
+    """Save a judged signal: candidates/<name> if ACCEPTED, checked/<name> if it was measured and ruled out.
+    Malformed, duplicate or data-less submissions teach nothing and are not kept. Returns the path or None."""
+    if verdict != "ACCEPTED" and m.get("failed", [None])[0] in (None, "bad submission", "claimed", "no data"):
+        return None
+    keep = {k: sub[k] for k in ("tic", "period_days", "t0_btjd", "duration_hours", "model", "notes") if k in sub}
+    path = ROOT / ("candidates" if verdict == "ACCEPTED" else "checked") / name
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(keep | {"handle": handle, "accepted" if verdict == "ACCEPTED" else "checked": datetime.now(timezone.utc).date().isoformat(), "vet": m}, indent=2) + "\n")
+    return path
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("candidate")
     ap.add_argument("--handle", help="GitHub login to credit (CI sets this from the PR author)")
-    ap.add_argument("--out", help="on ACCEPTED, write the candidate plus vetting results here")
+    ap.add_argument("--record", metavar="NAME", help="save the result as candidates/NAME (accepted) or checked/NAME (ruled out)")
     a = ap.parse_args()
     try:
         sub = json.loads(pathlib.Path(a.candidate).read_text())
@@ -284,10 +297,8 @@ def main():
         print(f"**FAULT** (vet.py crashed, maintainers notified via the failed run)\n\n- {type(e).__name__}: {e}")
         return 2
     print(f"**{verdict}** TIC {sub.get('tic')} P={sub.get('period_days')} d\n\n" + "\n".join(lines))
-    if verdict == "ACCEPTED" and a.out:
-        keep = {k: sub[k] for k in ("tic", "period_days", "t0_btjd", "duration_hours", "model", "notes") if k in sub}
-        rec = keep | {"handle": a.handle, "accepted": datetime.now(timezone.utc).date().isoformat(), "vet": m}
-        pathlib.Path(a.out).write_text(json.dumps(rec, indent=2) + "\n")
+    if a.record:
+        record(sub, verdict, m, a.handle, a.record)
     return 0 if verdict == "ACCEPTED" else 1
 
 

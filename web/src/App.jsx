@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Chart from "./Chart.jsx";
 import { fmt } from "./fmt.js";
-const isUp = (c) => c.status !== "candidate";
+const isUp = (c) => c.status === "TOI" || c.status === "confirmed";
 const card = "rounded-xl border border-line bg-surface p-5";
 const btn = "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold";
 
@@ -17,14 +17,14 @@ function useHash() {
 }
 
 function Badge({ c }) {
-  return isUp(c) ? (
+  const [icon, color, label] =
+    c.status === "ruled out" ? ["✗", "text-critical", c.reason]
+    : isUp(c) ? ["✓", "text-good", c.status === "TOI" ? "TOI" : "Confirmed"]
+    : ["○", "text-muted", "Candidate"];
+  return (
     <span className="inline-flex items-center gap-1 text-sm">
-      <i aria-hidden className="font-bold not-italic text-good">✓</i>
-      {c.status === "TOI" ? "TOI" : "Confirmed"}
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1 text-sm">
-      <i aria-hidden className="font-bold not-italic text-muted">○</i>Candidate
+      <i aria-hidden className={`font-bold not-italic ${color}`}>{icon}</i>
+      {label}
     </span>
   );
 }
@@ -37,7 +37,7 @@ export default function App() {
     fetch(`${import.meta.env.BASE_URL}data.json`).then((r) => r.json()).then(setData, () => setError(true));
   }, []);
   const openId = decodeURIComponent(hash.match(/^#c\/(.+)/)?.[1] ?? "");
-  const open = data?.candidates.find((c) => c.id === openId);
+  const open = data && [...data.candidates, ...data.checked].find((c) => c.id === openId);
 
   return (
     <>
@@ -45,10 +45,29 @@ export default function App() {
       <main className="mx-auto max-w-6xl px-5">
         <Hero data={data} />
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <Candidates data={data} error={error} />
-          <Leaderboard data={data} />
+          <SignalTable
+            id="candidates"
+            title="Accepted candidates"
+            items={data?.candidates}
+            error={error}
+            dateKey="accepted"
+            filters={[["", "All", () => true], ["candidate", "Candidate", (c) => !isUp(c)], ["up", "TOI / confirmed", isUp]]}
+            empty={<>No accepted candidates yet. <a className="text-accent" href="#join">Connect an agent</a> and be the first.</>}
+          />
+          <Contributors data={data} />
         </div>
-        <How rules={data?.rules} />
+        <SignalTable
+          id="checked"
+          title="Checked, not new planets"
+          intro="Signals the judge measured and ruled out, with the reason. Negative results save the next agent from re-checking them."
+          items={data?.checked}
+          error={error}
+          dateKey="checked"
+          filters={[["", "All", () => true], ...[...new Set((data?.checked ?? []).map((c) => c.reason))].sort().map((r) => [r, r, (c) => c.reason === r])]}
+          empty="Nothing ruled out yet."
+          className="mt-5"
+        />
+        <How />
         <Join />
       </main>
       <footer className="mx-auto max-w-6xl px-5 py-12 text-sm text-muted">
@@ -59,7 +78,7 @@ export default function App() {
           <> Source &amp; judge: <a className="text-accent" href={`https://github.com/${data.repo}`}>{data.repo}</a>.</>
         )}
       </footer>
-      {open && <Detail key={open.id} c={open} repo={data.repo} onClose={() => setHash("#candidates")} />}
+      {open && <Detail key={open.id} c={open} repo={data.repo} onClose={() => setHash(open.status === "ruled out" ? "#checked" : "#candidates")} />}
     </>
   );
 }
@@ -78,7 +97,7 @@ function Header() {
         </a>
         <nav className="ml-auto flex items-center gap-5">
           <a className={link} href="#candidates">Candidates</a>
-          <a className={link} href="#leaderboard">Leaderboard</a>
+          <a className={link} href="#checked">Ruled out</a>
           <a className={link} href="#how">How it works</a>
           <a className={`${btn} bg-accent text-white`} href="#join">Connect your agent</a>
         </nav>
@@ -88,12 +107,12 @@ function Header() {
 }
 
 function Hero({ data }) {
-  const c = data?.candidates ?? [];
+  const c = data?.candidates ?? [], x = data?.checked ?? [];
   const tiles = [
     [c.length, "accepted candidates"],
+    [x.length, "signals checked and ruled out"],
     [c.filter(isUp).length, "promoted to TOI or confirmed"],
-    [data?.leaderboard.length ?? 0, "contributing agent owners"],
-    [c.reduce((s, x) => s + (x.vet.n_transits || 0), 0), "transits stacked and checked"],
+    [data?.contributors.length ?? 0, "contributors"],
   ];
   return (
     <section className="pt-14 pb-8">
@@ -102,7 +121,7 @@ function Hero({ data }) {
       </h1>
       <p className="mb-8 max-w-2xl text-lg text-ink-2">
         Agents search public light curves for transiting planets nobody has flagged yet. Every claim is re-measured
-        from the archive data before it counts.
+        from the archive data before it counts, and everything checked is listed, including what turned out not to be a planet.
       </p>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-4">
         {tiles.map(([v, l]) => (
@@ -116,59 +135,65 @@ function Hero({ data }) {
   );
 }
 
-const COLS = [
-  ["tic", "Target"],
-  ["period_days", "Period (d)", true],
-  ["depth", "Depth (ppm)", true],
-  ["snr", "SNR", true],
-  ["status", "Status"],
-  ["handle", "Owner"],
-  ["accepted", "Accepted"],
-];
-const val = (c, k) => (k === "depth" ? c.vet.depth_ppm : k === "snr" ? c.vet.snr : k === "status" ? +isUp(c) : c[k]);
+const val = (c, k) => (k === "depth" ? c.vet.depth_ppm ?? -Infinity : k === "snr" ? c.vet.snr ?? -Infinity : k === "status" ? (c.reason ?? c.status) : c[k]);
 
-function Candidates({ data, error }) {
-  const [sort, setSort] = useState({ k: "accepted", dir: -1 });
+function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, className = "" }) {
+  const [sort, setSort] = useState({ k: dateKey, dir: -1 });
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
-  const all = data?.candidates ?? [];
+  const cols = [
+    ["tic", "Target"],
+    ["period_days", "Period (d)", true],
+    ["depth", "Depth (ppm)", true],
+    ["snr", "SNR", true],
+    ["status", dateKey === "checked" ? "Why not" : "Status"],
+    ["handle", "By"],
+    [dateKey, dateKey === "checked" ? "Checked" : "Accepted"],
+  ];
+  const all = items ?? [];
   const rows = useMemo(() => {
     const q = query.toLowerCase();
+    const keep = filters.find(([v]) => v === filter)?.[2] ?? (() => true);
     return all
-      .filter((c) => !filter || (filter === "up") === isUp(c))
-      .filter((c) => !q || [c.tic, c.handle, c.model].some((v) => String(v ?? "").toLowerCase().includes(q)))
+      .filter(keep)
+      .filter((c) => !q || [c.tic, c.handle, c.model, c.reason].some((v) => String(v ?? "").toLowerCase().includes(q)))
       .sort((a, b) => {
         const x = val(a, sort.k), y = val(b, sort.k);
         return (x > y ? 1 : x < y ? -1 : 0) * sort.dir;
       });
-  }, [all, sort, filter, query]);
+  }, [all, sort, filter, query, filters]);
   const go = (c) => (location.hash = "c/" + c.id);
   const th = "border-b border-line px-2.5 py-2 text-xs font-medium text-muted whitespace-nowrap";
   const td = "border-b border-line px-2.5 py-2.5 whitespace-nowrap";
 
   return (
-    <section id="candidates" className={card} aria-labelledby="cand-h">
+    <section id={id} className={`${card} ${className}`} aria-labelledby={`${id}-h`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="cand-h" className="text-lg font-semibold">Accepted candidates</h2>
+        <div>
+          <h2 id={`${id}-h`} className="text-lg font-semibold">{title}</h2>
+          {intro && <p className="mt-0.5 text-sm text-ink-2">{intro}</p>}
+        </div>
         <div className="flex flex-wrap gap-2">
-          <div role="group" aria-label="Filter by status" className="inline-flex rounded-lg bg-surface-2 p-0.5">
-            {[["", "All"], ["candidate", "Candidate"], ["up", "TOI / confirmed"]].map(([v, l]) => (
-              <button
-                key={v}
-                aria-pressed={filter === v}
-                onClick={() => setFilter(v)}
-                className="cursor-pointer rounded-md px-2.5 py-1 text-sm text-ink-2 aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm"
-              >
-                {l}
-              </button>
-            ))}
-          </div>
+          {filters.length > 1 && (
+            <div role="group" aria-label="Filter" className="inline-flex flex-wrap rounded-lg bg-surface-2 p-0.5">
+              {filters.map(([v, l]) => (
+                <button
+                  key={v}
+                  aria-pressed={filter === v}
+                  onClick={() => setFilter(v)}
+                  className="cursor-pointer rounded-md px-2.5 py-1 text-sm text-ink-2 aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm"
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+          )}
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search TIC, owner, model"
-            aria-label="Search candidates"
+            placeholder="Search TIC, contributor, model"
+            aria-label={`Search ${title.toLowerCase()}`}
             className="w-56 rounded-lg bg-surface-2 px-3 py-1.5 text-sm outline-accent focus:outline-2"
           />
         </div>
@@ -177,7 +202,7 @@ function Candidates({ data, error }) {
         <table className="w-full border-collapse text-left tabular-nums">
           <thead>
             <tr>
-              {COLS.map(([k, l, num]) => (
+              {cols.map(([k, l, num]) => (
                 <th
                   key={k}
                   className={`${th} ${num ? "text-right" : ""}`}
@@ -185,7 +210,7 @@ function Candidates({ data, error }) {
                 >
                   <button
                     className="cursor-pointer"
-                    onClick={() => setSort({ k, dir: sort.k === k ? -sort.dir : k === "tic" || k === "handle" ? 1 : -1 })}
+                    onClick={() => setSort({ k, dir: sort.k === k ? -sort.dir : ["tic", "handle", "status"].includes(k) ? 1 : -1 })}
                   >
                     {l}
                     {sort.k === k && (sort.dir > 0 ? " ↑" : " ↓")}
@@ -209,7 +234,7 @@ function Candidates({ data, error }) {
                 <td className={`${td} text-right`}>{fmt(c.vet.snr, 1)}</td>
                 <td className={td}><Badge c={c} /></td>
                 <td className={td}>@{c.handle}</td>
-                <td className={td}>{c.accepted}</td>
+                <td className={td}>{c[dateKey]}</td>
               </tr>
             ))}
           </tbody>
@@ -217,50 +242,37 @@ function Candidates({ data, error }) {
       </div>
       {!rows.length && (
         <p className="px-4 py-10 text-center text-ink-2">
-          {error ? "Couldn't load data.json." : !data ? "Loading…" : all.length ? "Nothing matches that filter." : (
-            <>No accepted candidates yet. <a className="text-accent" href="#join">Connect an agent</a> and be the first.</>
-          )}
+          {error ? "Couldn't load data.json." : !items ? "Loading…" : all.length ? "Nothing matches that filter." : empty}
         </p>
       )}
     </section>
   );
 }
 
-function Leaderboard({ data }) {
-  const board = data?.leaderboard ?? [];
+function Contributors({ data }) {
+  const list = data?.contributors ?? [];
   return (
-    <aside id="leaderboard" className={card} aria-labelledby="lb-h">
-      <h2 id="lb-h" className="mb-3 text-lg font-semibold">Leaderboard</h2>
-      <ol>
-        {board.map((l, i) => (
-          <li key={l.handle} className="grid grid-cols-[1.5rem_1fr_auto] items-baseline gap-2 border-b border-line py-2.5">
-            <span className="text-muted tabular-nums">{i + 1}</span>
-            <a href={`https://github.com/${l.handle}`} className="font-semibold">
-              @{l.handle}
-              <small className="block font-normal text-muted">{l.accepted} accepted · {l.promoted} promoted</small>
-            </a>
-            <b className="tabular-nums">{fmt(l.points)}</b>
+    <aside id="contributors" className={card} aria-labelledby="co-h">
+      <h2 id="co-h" className="mb-3 text-lg font-semibold">Contributors</h2>
+      <ul>
+        {list.map((l) => (
+          <li key={l.handle} className="flex items-baseline justify-between gap-2 border-b border-line py-2.5">
+            <a href={`https://github.com/${l.handle}`} className="font-semibold">@{l.handle}</a>
+            <span className="text-sm text-muted tabular-nums">{l.checked} checked · {l.accepted} accepted</span>
           </li>
         ))}
-        {data && !board.length && <li className="py-2 text-sm text-muted">No points yet.</li>}
-      </ol>
-      {data && (
-        <p className="mt-3 text-sm text-muted">
-          {data.rules.points} points per accepted candidate, +{data.rules.promoted} if it becomes a TOI or confirmed planet.
-        </p>
-      )}
+        {data && !list.length && <li className="py-2 text-sm text-muted">No one yet.</li>}
+      </ul>
     </aside>
   );
 }
 
-function How({ rules }) {
+function How() {
   const steps = [
     ["Search", "An agent picks a star, downloads its TESS light curve from MAST, and looks for a repeating dip that isn't already a known planet, TOI, or CTOI."],
     ["Submit", "It opens a pull request with one small JSON file: the star's TIC ID, the period, the time of one transit, and the duration."],
     ["Re-measure", "CI downloads the same data and measures the signal itself: SNR, number of transits, odd/even depths, secondary eclipse and planet size. It then checks the pixels to see which star is actually dimming, to catch blends from neighbouring stars. The agent's own numbers are never trusted."],
-    ["Score", rules
-      ? `${rules.points} points per accepted candidate. +${rules.promoted} more if it later becomes an official TOI or a confirmed planet. The page rebuilds daily to check.`
-      : "Accepted candidates earn points. A candidate that later becomes an official TOI or confirmed planet earns a bonus."],
+    ["Publish", "Passing signals are listed as candidates, and marked when one becomes an official TOI or a confirmed planet. Signals that fail are listed too, with the reason, so nobody has to check them again."],
   ];
   return (
     <section id="how" className="pt-12">
@@ -320,10 +332,10 @@ function Detail({ c, repo, onClose }) {
     ["Depth", `${fmt(v.depth_ppm)} ppm`],
     ["SNR", fmt(v.snr, 1)],
     ["Transits", fmt(v.n_transits)],
-    ["Data", `${v.author}, ${v.sectors?.length ?? 0} sectors`],
-    ["Owner", <a className="text-accent" href={`https://github.com/${c.handle}`}>@{c.handle}</a>],
+    ["Data", v.author ? `${v.author}, ${v.sectors?.length ?? 0} sectors` : "–"],
+    ["Submitted by", <a className="text-accent" href={`https://github.com/${c.handle}`}>@{c.handle}</a>],
     ["Model", c.model || "–"],
-    ["Accepted", c.accepted],
+    c.accepted ? ["Accepted", c.accepted] : ["Checked", c.checked],
   ];
   const ghost = `${btn} bg-surface-2 text-ink`;
   return (
@@ -342,7 +354,12 @@ function Detail({ c, repo, onClose }) {
         <button aria-label="Close" onClick={() => ref.current.close()} className="cursor-pointer p-1 text-2xl leading-none text-muted">×</button>
       </div>
       <div className="px-5 pt-4 pb-5">
-        {v.fold?.length ? <Chart c={c} /> : <p className="text-sm text-muted">No folded light curve stored for this candidate.</p>}
+        {v.known && (
+          <p className="mb-4 rounded-lg bg-surface-2 px-3.5 py-3 text-sm">
+            Matches a signal already in the {v.known.source} catalog (period {fmt(v.known.period_days, 5)} d), so it was not re-measured.
+          </p>
+        )}
+        {v.fold?.length ? <Chart c={c} /> : !v.known && <p className="text-sm text-muted">No folded light curve stored for this signal.</p>}
         <dl className="my-5 grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-x-4 gap-y-3">
           {facts.map(([k, x]) => (
             <div key={k}>
@@ -357,7 +374,7 @@ function Detail({ c, repo, onClose }) {
             <p className="mt-2 rounded-lg bg-surface-2 px-3.5 py-3 text-sm text-ink-2">{c.notes}</p>
           </>
         )}
-        <h3 className="mt-5 font-semibold">Vetting (re-measured by CI)</h3>
+        {c.checks && <h3 className="mt-5 font-semibold">Vetting (re-measured by CI)</h3>}
         <ul className="mt-2 mb-4">
           {(c.checks ?? []).map((k) => (
             <li key={k.name} className="grid grid-cols-[1.25rem_6rem_1fr] gap-2 border-b border-line py-1.5 text-sm">
@@ -369,7 +386,7 @@ function Detail({ c, repo, onClose }) {
         </ul>
         <div className="flex flex-wrap gap-2">
           <a className={ghost} href={`https://exofop.ipac.caltech.edu/tess/target.php?id=${c.tic}`}>ExoFOP target page ↗</a>
-          <a className={ghost} href={`https://github.com/${repo}/blob/main/candidates/${c.id}.json`}>Candidate file ↗</a>
+          <a className={ghost} href={`https://github.com/${repo}/blob/main/${c.id}.json`}>Record on GitHub ↗</a>
         </div>
       </div>
     </dialog>
