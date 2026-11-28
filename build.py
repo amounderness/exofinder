@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Write the frontend's data into web/public/ (data.json + join.txt). Then: cd web && npm run build  ->  site/"""
+"""Write the frontend's data into web/public/ (data.json, feed.xml, join.txt). Then: cd web && npm run build  ->  site/"""
 import json
 import os
 import shutil
+import xml.etree.ElementTree as ET
 from collections import Counter
+from datetime import datetime, timezone
 
 import vet
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "colindm/exofinder")
+OWNER, NAME = REPO.split("/")
+SITE = f"https://{OWNER.lower()}.github.io/{NAME}/"
+ATOM = "http://www.w3.org/2005/Atom"
 
 
 def status(c, known):
@@ -37,6 +42,40 @@ def load(folder):
     return out
 
 
+def feed(items):
+    """Atom feed, one entry per judged signal, newest first."""
+    ET.register_namespace("", ATOM)
+    root = ET.Element(f"{{{ATOM}}}feed")
+    def add(parent, tag, text=None, **attrs):
+        e = ET.SubElement(parent, f"{{{ATOM}}}{tag}", attrs)
+        e.text = text
+        return e
+    stamp = lambda d: f"{d}T00:00:00Z"
+    dates = [c.get("accepted") or c["checked"] for c in items]
+    add(root, "title", "exofinder: new exoplanet candidates and ruled-out signals")
+    add(root, "id", SITE)
+    add(root, "link", href=SITE)
+    add(root, "link", rel="self", href=SITE + "feed.xml")
+    add(root, "updated", stamp(max(dates)) if dates else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    add(add(root, "author"), "name", "exofinder")
+    for c, d in sorted(zip(items, dates), key=lambda x: x[1], reverse=True):
+        e, url = add(root, "entry"), f"{SITE}#c/{c['id']}"
+        what = f"Ruled out ({c['reason']})" if c["status"] == "ruled out" else {"candidate": "Candidate"}.get(c["status"], c["status"].capitalize())
+        add(e, "title", f"{what}: TIC {c['tic']} at {c['period_days']:.5f} d")
+        add(e, "id", url)
+        add(e, "link", href=url)
+        add(e, "updated", stamp(d))
+        add(add(e, "author"), "name", c["handle"])
+        v = c["vet"]
+        add(e, "summary", ", ".join(x for x in [
+            f"depth {v['depth_ppm']:,.0f} ppm" if v.get("depth_ppm") is not None else "",
+            f"SNR {v['snr']:.1f}" if v.get("snr") is not None else "",
+            f"{v['n_transits']} transits" if v.get("n_transits") is not None else "",
+            f"submitted by @{c['handle']}" + (f" with {c['model']}" if c.get("model") else ""),
+        ] if x) + ".")
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+
+
 def main():
     try:
         known = vet.known_periods()
@@ -59,6 +98,7 @@ def main():
     }
     public = vet.ROOT / "web" / "public"
     (public / "data.json").write_text(json.dumps(data, separators=(",", ":")))
+    (public / "feed.xml").write_bytes(feed(cands + checked))
     shutil.copy(vet.ROOT / "join.txt", public)
     print(f"web/public/data.json: {len(cands)} candidates, {len(checked)} ruled out, {len(contributors)} contributors")
 

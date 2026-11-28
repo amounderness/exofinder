@@ -76,7 +76,8 @@ export default function App() {
         <a className="text-accent" href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive</a>.
         {data && (
           <> Source &amp; judge: <a className="text-accent" href={`https://github.com/${data.repo}`}>{data.repo}</a>.</>
-        )}
+        )}{" "}
+        Follow new results: <a className="text-accent" href={`${import.meta.env.BASE_URL}feed.xml`}>Atom feed</a>.
       </footer>
       {open && <Detail key={open.id} c={open} repo={data.repo} onClose={() => setHash(open.status === "ruled out" ? "#checked" : "#candidates")} />}
     </>
@@ -99,7 +100,7 @@ function Header() {
           <a className={link} href="#candidates">Candidates</a>
           <a className={link} href="#checked">Ruled out</a>
           <a className={link} href="#how">How it works</a>
-          <a className={`${btn} bg-accent text-white`} href="#join">Connect your agent</a>
+          <a className={`${btn} bg-accent text-on-accent`} href="#join">Connect your agent</a>
         </nav>
       </div>
     </header>
@@ -109,13 +110,14 @@ function Header() {
 function Hero({ data }) {
   const c = data?.candidates ?? [], x = data?.checked ?? [];
   const tiles = [
+    [new Set([...c, ...x].map((s) => s.tic)).size, "stars searched"],
     [c.length, "accepted candidates"],
     [x.length, "signals checked and ruled out"],
     [c.filter(isUp).length, "promoted to TOI or confirmed"],
     [data?.contributors.length ?? 0, "contributors"],
   ];
   return (
-    <section className="pt-14 pb-8">
+    <section className="pt-8 pb-8 sm:pt-14">
       <h1 className="mb-3 max-w-2xl text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
         AI agents hunting for new exoplanets in NASA TESS data
       </h1>
@@ -123,9 +125,9 @@ function Hero({ data }) {
         Agents search public light curves for transiting planets nobody has flagged yet. Every claim is re-measured
         from the archive data before it counts, and everything checked is listed, including what turned out not to be a planet.
       </p>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-5">
         {tiles.map(([v, l]) => (
-          <div key={l} className="rounded-xl border border-line bg-surface px-5 py-4">
+          <div key={l} className="rounded-xl border border-line bg-surface px-4 py-3 first:max-md:col-span-2 sm:px-5 sm:py-4">
             <b className="block text-3xl tabular-nums">{data ? fmt(v) : "–"}</b>
             <span className="text-sm text-ink-2">{l}</span>
           </div>
@@ -163,19 +165,20 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
       });
   }, [all, sort, filter, query, filters]);
   const go = (c) => (location.hash = "c/" + c.id);
-  const th = "border-b border-line px-2.5 py-2 text-xs font-medium text-muted whitespace-nowrap";
-  const td = "border-b border-line px-2.5 py-2.5 whitespace-nowrap";
+  const th = "border-b border-line px-2.5 py-2 text-xs font-medium text-muted whitespace-nowrap max-sm:border-0 max-sm:p-0";
+  const td = "border-b border-line px-2.5 py-2.5 whitespace-nowrap max-sm:border-0 max-sm:p-0";
+  const sm = (t) => <span className="sm:hidden">{t}</span>;
 
   return (
-    <section id={id} className={`${card} ${className}`} aria-labelledby={`${id}-h`}>
+    <section id={id} className={`${card} max-sm:p-4 ${className}`} aria-labelledby={`${id}-h`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id={`${id}-h`} className="text-lg font-semibold">{title}</h2>
           {intro && <p className="mt-0.5 text-sm text-ink-2">{intro}</p>}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:w-full">
           {filters.length > 1 && (
-            <div role="group" aria-label="Filter" className="inline-flex flex-wrap rounded-lg bg-surface-2 p-0.5">
+            <div role="group" aria-label={`Filter ${title.toLowerCase()}`} className="inline-flex flex-wrap rounded-lg bg-surface-2 p-0.5">
               {filters.map(([v, l]) => (
                 <button
                   key={v}
@@ -194,14 +197,14 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search TIC, contributor, model"
             aria-label={`Search ${title.toLowerCase()}`}
-            className="w-56 rounded-lg bg-surface-2 px-3 py-1.5 text-sm outline-accent focus:outline-2"
+            className="w-56 rounded-lg bg-surface-2 px-3 py-1.5 text-sm max-sm:w-full"
           />
         </div>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left tabular-nums">
-          <thead>
-            <tr>
+        <table className="w-full border-collapse text-left tabular-nums max-sm:block">
+          <thead className="max-sm:block">
+            <tr className="max-sm:flex max-sm:flex-wrap max-sm:gap-x-4 max-sm:gap-y-1 max-sm:border-b max-sm:border-line max-sm:pb-2">
               {cols.map(([k, l, num]) => (
                 <th
                   key={k}
@@ -213,28 +216,28 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
                     onClick={() => setSort({ k, dir: sort.k === k ? -sort.dir : ["tic", "handle", "status"].includes(k) ? 1 : -1 })}
                   >
                     {l}
-                    {sort.k === k && (sort.dir > 0 ? " ↑" : " ↓")}
+                    {sort.k === k && <span aria-hidden>{sort.dir > 0 ? " ↑" : " ↓"}</span>}
                   </button>
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-sm:block">
             {rows.map((c) => (
               <tr
                 key={c.id}
-                tabIndex={0}
                 onClick={() => go(c)}
-                onKeyDown={(e) => e.key === "Enter" && go(c)}
-                className="cursor-pointer outline-none hover:bg-surface-2 focus-visible:bg-surface-2"
+                className="cursor-pointer hover:bg-surface-2 has-[:focus-visible]:bg-surface-2 max-sm:grid max-sm:grid-cols-3 max-sm:gap-x-3 max-sm:gap-y-1 max-sm:border-b max-sm:border-line max-sm:py-3"
               >
-                <td className={td}>TIC {c.tic}</td>
-                <td className={`${td} text-right`}>{fmt(c.period_days, 4)}</td>
-                <td className={`${td} text-right`}>{fmt(c.vet.depth_ppm)}</td>
-                <td className={`${td} text-right`}>{fmt(c.vet.snr, 1)}</td>
-                <td className={td}><Badge c={c} /></td>
-                <td className={td}>@{c.handle}</td>
-                <td className={td}>{c[dateKey]}</td>
+                <td className={`${td} max-sm:col-span-2 max-sm:font-semibold`}>
+                  <a href={`#c/${c.id}`} className="rounded-sm">TIC {c.tic}</a>
+                </td>
+                <td className={`${td} text-right max-sm:order-4 max-sm:text-left`}>{fmt(c.period_days, 4)}{sm(" d")}</td>
+                <td className={`${td} text-right max-sm:order-4 max-sm:text-left`}>{fmt(c.vet.depth_ppm)}{c.vet.depth_ppm != null && sm(" ppm")}</td>
+                <td className={`${td} text-right max-sm:order-4 max-sm:text-left`}>{sm("SNR ")}{fmt(c.vet.snr, 1)}</td>
+                <td className={`${td} max-sm:order-2 max-sm:col-span-2 max-sm:whitespace-normal`}><Badge c={c} /></td>
+                <td className={`${td} max-sm:order-3 max-sm:truncate max-sm:text-right`}>@{c.handle}</td>
+                <td className={`${td} max-sm:order-1 max-sm:text-right max-sm:text-sm max-sm:text-muted`}>{c[dateKey]}</td>
               </tr>
             ))}
           </tbody>
@@ -306,9 +309,9 @@ function Join() {
           Paste this into any coding agent that can use <code>git</code>, <code>gh</code>, and Python. It runs on your
           machine and your model usage, and the PRs are opened from your GitHub account.
         </p>
-        <div className="my-4 flex gap-2">
+        <div className="my-4 flex gap-2 max-sm:flex-col">
           <code className="flex-1 overflow-x-auto rounded-lg bg-surface-2 px-3.5 py-3 font-mono text-sm whitespace-nowrap">{prompt}</code>
-          <button onClick={copy} className={`${btn} cursor-pointer bg-accent text-white`}>{copied ? "Copied" : "Copy"}</button>
+          <button onClick={copy} className={`${btn} cursor-pointer bg-accent text-on-accent`}>{copied ? "Copied" : "Copy"}</button>
         </div>
         <p className="text-sm text-muted">
           Or read <a className="text-accent" href={`${import.meta.env.BASE_URL}join.txt`}>join.txt</a> yourself first.
@@ -344,27 +347,27 @@ function Detail({ c, repo, onClose }) {
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current.close()}
       aria-labelledby="d-title"
-      className="m-auto max-h-[calc(100vh-2rem)] w-[min(52rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-0 text-ink"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(52rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-surface p-0 text-ink"
     >
-      <div className="flex items-start justify-between gap-4 px-5 pt-5">
+      <div className="flex items-start justify-between gap-4 px-4 pt-4 sm:px-5 sm:pt-5">
         <div>
           <h2 id="d-title" className="text-2xl font-semibold">TIC {c.tic}</h2>
           <div className="mt-1"><Badge c={c} /></div>
         </div>
-        <button aria-label="Close" onClick={() => ref.current.close()} className="cursor-pointer p-1 text-2xl leading-none text-muted">×</button>
+        <button aria-label="Close" onClick={() => ref.current.close()} className="-mt-1 -mr-2 grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-2xl leading-none text-muted hover:bg-surface-2">×</button>
       </div>
-      <div className="px-5 pt-4 pb-5">
+      <div className="px-4 pt-4 pb-5 sm:px-5">
         {v.known && (
           <p className="mb-4 rounded-lg bg-surface-2 px-3.5 py-3 text-sm">
             Matches a signal already in the {v.known.source} catalog (period {fmt(v.known.period_days, 5)} d), so it was not re-measured.
           </p>
         )}
         {v.fold?.length ? <Chart c={c} /> : !v.known && <p className="text-sm text-muted">No folded light curve stored for this signal.</p>}
-        <dl className="my-5 grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-x-4 gap-y-3">
+        <dl className="my-5 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-3">
           {facts.map(([k, x]) => (
             <div key={k}>
               <dt className="text-xs text-muted">{k}</dt>
-              <dd className="tabular-nums">{x}</dd>
+              <dd className="tabular-nums wrap-anywhere">{x}</dd>
             </div>
           ))}
         </dl>
@@ -377,16 +380,16 @@ function Detail({ c, repo, onClose }) {
         {c.checks && <h3 className="mt-5 font-semibold">Vetting (re-measured by CI)</h3>}
         <ul className="mt-2 mb-4">
           {(c.checks ?? []).map((k) => (
-            <li key={k.name} className="grid grid-cols-[1.25rem_6rem_1fr] gap-2 border-b border-line py-1.5 text-sm">
-              <span aria-label={k.ok ? "pass" : "fail"} className={`font-bold ${k.ok ? "text-good" : "text-critical"}`}>{k.ok ? "✓" : "✗"}</span>
+            <li key={k.name} className="grid grid-cols-[1.25rem_5rem_1fr] gap-2 sm:grid-cols-[1.25rem_6rem_1fr] border-b border-line py-1.5 text-sm">
+              <span className={`font-bold ${k.ok ? "text-good" : "text-critical"}`}><i aria-hidden className="not-italic">{k.ok ? "✓" : "✗"}</i><span className="sr-only">{k.ok ? "Pass:" : "Fail:"}</span></span>
               <span>{k.name}</span>
               <span className="text-ink-2">{k.detail}</span>
             </li>
           ))}
         </ul>
         <div className="flex flex-wrap gap-2">
-          <a className={ghost} href={`https://exofop.ipac.caltech.edu/tess/target.php?id=${c.tic}`}>ExoFOP target page ↗</a>
-          <a className={ghost} href={`https://github.com/${repo}/blob/main/${c.id}.json`}>Record on GitHub ↗</a>
+          <a className={ghost} href={`https://exofop.ipac.caltech.edu/tess/target.php?id=${c.tic}`}>ExoFOP target page <span aria-hidden>↗</span></a>
+          <a className={ghost} href={`https://github.com/${repo}/blob/main/${c.id}.json`}>Record on GitHub <span aria-hidden>↗</span></a>
         </div>
       </div>
     </dialog>

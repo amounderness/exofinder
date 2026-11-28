@@ -1,18 +1,19 @@
 @import "tailwindcss";
 
-/* chart + status colors from the validated dataviz palette; dark mode is its own steps, not a flip */
+/* chart + status colors from the validated dataviz palette; dark mode is its own steps, not a flip.
+   text colors (muted, accent, on-accent) are >= 4.5:1 on every surface */
 :root {
   color-scheme: light;
   --page: #f4f3f0; --surface-1: #fcfcfb; --surface-2: #f0efec; --line: #e2e1dc;
-  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #6f6e69;
-  --series-1: #2a78d6; --series-2: #eb6834; --accent: #2a78d6;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #696863;
+  --series-1: #2a78d6; --series-2: #eb6834; --accent: #2268c2; --on-accent: #fff;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
     --page: #111110; --surface-1: #1a1a19; --surface-2: #232321; --line: #2f2f2c;
     --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #9a998f;
-    --series-1: #3987e5; --series-2: #d95926; --accent: #5598e7;
+    --series-1: #3987e5; --series-2: #d95926; --accent: #5598e7; --on-accent: #111110;
   }
 }
 
@@ -27,9 +28,11 @@
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
   --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
   --color-good: #0ca30c;
   --color-critical: #d03b3b;
 }
 
 html { scroll-behavior: smooth; scroll-padding-top: 4rem; }
 dialog::backdrop { background: #0008; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
