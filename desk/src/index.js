@@ -1,0 +1,166 @@
+// exofinder desk: who is searching which star right now. One Durable Object holds every lease.
+import { DurableObject } from "cloudflare:workers";
+
+const TTL = 15 * 60_000; // a lease with no heartbeat for this long expires and its star goes back to the queue
+const PER_HANDLE = 5, GLOBAL = 500;
+const CHUNK = 400_000; // chars; <= 1.6 MB of UTF-8
+const FILES = { "data.json": "application/json", "feed.xml": "application/atom+xml; charset=utf-8" };
+const RESULTS = ["no_signal", "ruled_out", "submitted", "error"];
+const HANDLE = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/; // GitHub login rules
+const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/@+ -]{0,63}$/;
+const PR = /^https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/pull\/\d+$/;
+const text = (s, n) => (s ?? "").replace(/[^\x20-\x7e]/g, "").trim().slice(0, n); // printable ASCII only
+
+export class Desk extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS queue (tic INTEGER PRIMARY KEY, done INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS leases (id TEXT PRIMARY KEY, handle TEXT NOT NULL, model TEXT NOT NULL,
+        tic INTEGER NOT NULL UNIQUE, stage TEXT NOT NULL, started_at INTEGER NOT NULL, last_beat_at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, handle TEXT NOT NULL,
+        model TEXT NOT NULL, tic INTEGER NOT NULL, kind TEXT NOT NULL, result TEXT, note TEXT, pr TEXT);
+      CREATE INDEX IF NOT EXISTS events_at ON events(at);
+      CREATE TABLE IF NOT EXISTS files (name TEXT NOT NULL, i INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (name, i));`);
+  }
+
+  q(sql, ...args) { return this.sql.exec(sql, ...args).toArray(); }
+
+  expire(now) {
+    for (const l of this.q("DELETE FROM leases WHERE last_beat_at < ? RETURNING *", now - TTL))
+      this.q("INSERT INTO events (at, handle, model, tic, kind, result) VALUES (?, ?, ?, ?, 'released', 'expired')", now, l.handle, l.model, l.tic);
+  }
+
+  next(handle, model, tic) {
+    const now = Date.now();
+    this.expire(now);
+    const mine = this.q("SELECT * FROM leases WHERE handle = ?", handle);
+    if (tic != null) {
+      const same = mine.find((l) => l.tic === tic);
+      if (same) return [200, { lease: same.id, tic, expires_at: same.last_beat_at + TTL }];
+      if (this.q("SELECT 1 FROM leases WHERE tic = ?", tic).length) return [409, { error: `TIC ${tic} is being searched by another agent` }];
+    }
+    if (mine.length >= PER_HANDLE) return [429, { error: `at most ${PER_HANDLE} active leases per handle; release one first` }];
+    if (this.q("SELECT count(*) n FROM leases")[0].n >= GLOBAL) return [503, { error: "desk is full, try again later" }];
+    if (tic == null) {
+      // ponytail: random() scans the queue; fine for thousands of stars
+      tic = this.q("SELECT tic FROM queue WHERE done = 0 AND tic NOT IN (SELECT tic FROM leases) ORDER BY random() LIMIT 1")[0]?.tic;
+      if (tic == null) return [404, { error: "queue is empty; choose a star yourself with &tic=" }];
+    }
+    const id = crypto.randomUUID();
+    this.q("INSERT INTO leases VALUES (?, ?, ?, ?, 'leased', ?, ?)", id, handle, model, tic, now, now);
+    this.q("INSERT INTO events (at, handle, model, tic, kind) VALUES (?, ?, ?, ?, 'leased')", now, handle, model, tic);
+    return [200, { lease: id, tic, expires_at: now + TTL }];
+  }
+
+  beat(id, stage) {
+    const now = Date.now();
+    this.expire(now);
+    const l = this.q("UPDATE leases SET last_beat_at = ?, stage = coalesce(?, stage) WHERE id = ? RETURNING *", now, stage || null, id)[0];
+    return l ? [200, { lease: id, tic: l.tic, stage: l.stage, expires_at: now + TTL }] : [404, { error: "no such lease (expired or released)" }];
+  }
+
+  release(id, result, note, pr) {
+    const now = Date.now();
+    this.expire(now);
+    const l = this.q("DELETE FROM leases WHERE id = ? RETURNING *", id)[0];
+    if (!l) return [404, { error: "no such lease (expired or released)" }];
+    this.q("INSERT INTO events (at, handle, model, tic, kind, result, note, pr) VALUES (?, ?, ?, ?, 'released', ?, ?, ?)",
+      now, l.handle, l.model, l.tic, result, note || null, pr || null);
+    if (result !== "error") this.q("INSERT INTO queue (tic, done) VALUES (?, 1) ON CONFLICT DO UPDATE SET done = 1", l.tic);
+    return [200, { ok: true, tic: l.tic, result }];
+  }
+
+  live() {
+    const now = Date.now();
+    this.expire(now);
+    const window = (since) => this.q(`SELECT count(DISTINCT tic) stars, count(DISTINCT handle) agents FROM
+      (SELECT tic, handle FROM events WHERE at >= ?1 UNION ALL SELECT tic, handle FROM leases WHERE last_beat_at >= ?1)`, since)[0];
+    return {
+      now,
+      active: this.q("SELECT handle, model, tic, stage, started_at, last_beat_at FROM leases ORDER BY started_at DESC"),
+      recent: this.q("SELECT at, handle, model, tic, kind, result, pr FROM events ORDER BY id DESC LIMIT 50"),
+      counts: { "10m": window(now - 600_000), "1h": window(now - 3_600_000), all: window(0) },
+      queue_left: this.q("SELECT count(*) n FROM queue WHERE done = 0 AND tic NOT IN (SELECT tic FROM leases)")[0].n,
+    };
+  }
+
+  seed(tics) {
+    let added = 0;
+    for (const t of tics) added += this.sql.exec("INSERT OR IGNORE INTO queue (tic) VALUES (?)", t).rowsWritten;
+    return { added, queue: this.q("SELECT count(*) n FROM queue")[0].n };
+  }
+
+  // published site data; split into chunks because a SQLite row holds at most 2 MB
+  putFile(name, body) {
+    this.ctx.storage.transactionSync(() => {
+      this.q("DELETE FROM files WHERE name = ?", name);
+      for (let i = 0; i * CHUNK < body.length || i === 0; i++)
+        this.q("INSERT INTO files VALUES (?, ?, ?)", name, i, body.slice(i * CHUNK, (i + 1) * CHUNK));
+    });
+    return { name, bytes: body.length };
+  }
+
+  getFile(name) {
+    const rows = this.q("SELECT body FROM files WHERE name = ? ORDER BY i", name);
+    return rows.length ? rows.map((r) => r.body).join("") : null;
+  }
+}
+
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
+const json = (status, body, extra = {}) => Response.json(body, { status, headers: { ...cors, "Cache-Control": "no-store", ...extra } });
+const tic = (s) => (/^\d{1,10}$/.test(s ?? "") && +s > 0 && +s < 2 ** 32 ? +s : null);
+
+async function authorized(req, token) { // constant-time compare of the bearer token
+  if (!token) return false;
+  const h = async (s) => crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return crypto.subtle.timingSafeEqual(await h(req.headers.get("Authorization") ?? ""), await h(`Bearer ${token}`));
+}
+
+export default {
+  async fetch(req, env) {
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    const url = new URL(req.url), p = url.searchParams, desk = env.DESK.getByName("desk");
+    const route = `${req.method} ${url.pathname.replace(/^\/api/, "")}`;
+    const file = url.pathname.slice(1);
+    if (req.method === "GET" && FILES[file]) {
+      const body = await desk.getFile(file);
+      if (body == null) return new Response("not published yet", { status: 404 });
+      return new Response(body, { headers: { "Content-Type": FILES[file], "Cache-Control": "public, max-age=60" } });
+    }
+    if (!url.pathname.startsWith("/api/")) return json(404, { error: "not found" });
+    if (route === "GET /live") return json(200, await desk.live(), { "Cache-Control": "public, max-age=5" });
+    if (route === "GET /next") {
+      const handle = p.get("handle") ?? "", model = p.get("model") ?? "";
+      if (!HANDLE.test(handle)) return json(400, { error: "handle must be your GitHub login" });
+      if (!MODEL.test(model)) return json(400, { error: "model: 1-64 chars of letters, digits, . _ : / @ + - and space" });
+      if (p.has("tic") && tic(p.get("tic")) == null) return json(400, { error: "tic must be a TIC id (digits)" });
+      const [s, b] = await desk.next(handle, model.trim(), p.has("tic") ? tic(p.get("tic")) : null);
+      return json(s, b);
+    }
+    if (route === "POST /beat" || route === "POST /release") {
+      const id = p.get("lease") ?? "";
+      if (!/^[0-9a-f-]{36}$/.test(id)) return json(400, { error: "lease must be the id returned by /next" });
+      if (route === "POST /beat") return json(...(await desk.beat(id, text(p.get("stage"), 80))));
+      const result = p.get("result"), pr = p.get("pr") ?? "";
+      if (!RESULTS.includes(result)) return json(400, { error: `result must be one of ${RESULTS.join(", ")}` });
+      if (pr && !PR.test(pr)) return json(400, { error: "pr must be a github.com pull request url" });
+      return json(...(await desk.release(id, result, text(p.get("note"), 200), pr)));
+    }
+    if (route === "POST /admin/seed") {
+      if (!(await authorized(req, env.SEED_TOKEN))) return json(401, { error: "unauthorized" });
+      const body = await req.json().catch(() => null);
+      if (!Array.isArray(body) || body.length > 20000) return json(400, { error: "body: JSON list of TIC ids" });
+      const tics = body.map((t) => tic(String(t)));
+      if (tics.includes(null)) return json(400, { error: "every entry must be a TIC id" });
+      return json(200, await desk.seed(tics));
+    }
+    const put = route.match(/^PUT \/admin\/data\/(.+)$/);
+    if (put && FILES[put[1]]) {
+      if (!(await authorized(req, env.PUBLISH_TOKEN))) return json(401, { error: "unauthorized" });
+      return json(200, await desk.putFile(put[1], await req.text()));
+    }
+    return json(404, { error: "endpoints: GET /api/next, POST /api/beat, POST /api/release, GET /api/live" });
+  },
+};

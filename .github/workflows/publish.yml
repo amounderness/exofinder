@@ -1,0 +1,30 @@
+name: publish
+# Regenerates data.json + feed.xml from the records and uploads them to the site worker (desk/).
+# Site code itself is deployed by maintainers: cd web && npm run deploy
+on:
+  push:
+    branches: [main]
+    paths: ["candidates/**", "checked/**", "build.py", "vet.py"]
+  workflow_dispatch:
+  schedule: [{ cron: "0 6 * * *" }] # daily, to pick up candidates promoted to TOI
+permissions:
+  contents: read
+concurrency: publish
+env:
+  SITE_URL: https://exofinder.colin-a5d.workers.dev/
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install numpy astropy && python build.py
+      - name: Upload
+        env: { PUBLISH_TOKEN: "${{ secrets.PUBLISH_TOKEN }}" }
+        run: |
+          for f in data.json feed.xml; do
+            curl -sS --fail-with-body -X PUT -H "Authorization: Bearer $PUBLISH_TOKEN" \
+              --data-binary "@web/public/$f" "${SITE_URL}api/admin/data/$f"
+            echo
+          done

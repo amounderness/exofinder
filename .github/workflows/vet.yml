@@ -57,7 +57,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -qm "$([ "$CODE" == 0 ] && echo accept || echo rule out) $name from @$AUTHOR (#$PR)"
           git push -q origin main
-          gh workflow run pages.yml # pushes made with GITHUB_TOKEN don't trigger workflows
+          gh workflow run publish.yml # pushes made with GITHUB_TOKEN don't trigger workflows
       - name: Accept
         if: env.CODE == '0'
         run: |

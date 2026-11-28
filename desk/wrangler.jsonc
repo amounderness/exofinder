@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "exofinder",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-27",
+  "observability": { "enabled": true },
+  // the site: the Vite build (web/ -> site/). data.json and feed.xml come from CI via PUT /api/admin/data/*
+  "assets": { "directory": "../site", "run_worker_first": ["/api/*", "/data.json", "/feed.xml"] },
+  "durable_objects": {
+    "bindings": [{ "name": "DESK", "class_name": "Desk" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Desk"] }]
+  // secrets: SEED_TOKEN (queue seeding), PUBLISH_TOKEN (CI data upload). Set with `wrangler secret put`.
+}

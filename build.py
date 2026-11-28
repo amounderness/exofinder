@@ -10,8 +10,7 @@ from datetime import datetime, timezone
 import vet
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "colindm/exofinder")
-OWNER, NAME = REPO.split("/")
-SITE = f"https://{OWNER.lower()}.github.io/{NAME}/"
+SITE = os.environ.get("SITE_URL", "https://exofinder.colin-a5d.workers.dev/")  # the worker in desk/ serves the site
 ATOM = "http://www.w3.org/2005/Atom"
 
 
@@ -52,7 +51,7 @@ def feed(items):
         return e
     stamp = lambda d: f"{d}T00:00:00Z"
     dates = [c.get("accepted") or c["checked"] for c in items]
-    add(root, "title", "exofinder: new exoplanet candidates and ruled-out signals")
+    add(root, "title", "exofinder: potential exoplanet candidates and ruled-out signals")
     add(root, "id", SITE)
     add(root, "link", href=SITE)
     add(root, "link", rel="self", href=SITE + "feed.xml")

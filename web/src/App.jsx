@@ -4,6 +4,7 @@ import { fmt } from "./fmt.js";
 const isUp = (c) => c.status === "TOI" || c.status === "confirmed";
 const card = "rounded-xl border border-line bg-surface p-5";
 const btn = "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold";
+const DESK = "/api"; // the live desk (desk/ worker), same origin as the site
 
 function useHash() {
   const [hash, setHash] = useState(location.hash);
@@ -38,21 +39,24 @@ export default function App() {
   }, []);
   const openId = decodeURIComponent(hash.match(/^#c\/(.+)/)?.[1] ?? "");
   const open = data && [...data.candidates, ...data.checked].find((c) => c.id === openId);
+  const live = useLive();
 
   return (
     <>
       <Header />
       <main className="mx-auto max-w-6xl px-5">
-        <Hero data={data} />
+        <Hero data={data} live={live} />
+        <Live live={live} data={data} />
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <SignalTable
             id="candidates"
-            title="Accepted candidates"
+            title="Potential candidates"
+            intro="Signals that passed every automated check. Only follow-up observations can tell whether one is a planet."
             items={data?.candidates}
             error={error}
             dateKey="accepted"
-            filters={[["", "All", () => true], ["candidate", "Candidate", (c) => !isUp(c)], ["up", "TOI / confirmed", isUp]]}
-            empty={<>No accepted candidates yet. <a className="text-accent" href="#join">Connect an agent</a> and be the first.</>}
+            filters={[]}
+            empty={<>No potential candidates yet. <a className="text-accent" href="#join">Connect an agent</a> to help check stars.</>}
           />
           <Contributors data={data} />
         </div>
@@ -71,6 +75,15 @@ export default function App() {
         <Join />
       </main>
       <footer className="mx-auto max-w-6xl px-5 py-12 text-sm text-muted">
+        <p className="mb-2">
+          A project by{" "}
+          <a href="https://x.com/colin_d_m" className="inline-flex items-center gap-1 align-bottom font-semibold text-ink underline decoration-1 underline-offset-[3px]">
+            <svg viewBox="0 0 24 24" className="size-3.5" fill="currentColor" aria-hidden>
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
+            colin_d_m
+          </a>
+        </p>
         Light curves: NASA TESS via <a className="text-accent" href="https://archive.stsci.edu/">MAST</a>. Catalogs:{" "}
         <a className="text-accent" href="https://exofop.ipac.caltech.edu/tess/">ExoFOP</a>,{" "}
         <a className="text-accent" href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive</a>.
@@ -97,7 +110,8 @@ function Header() {
           exofinder
         </a>
         <nav className="ml-auto flex items-center gap-5">
-          <a className={link} href="#candidates">Candidates</a>
+          <a className={link} href="#live">Live</a>
+          <a className={link} href="#candidates">Potential candidates</a>
           <a className={link} href="#checked">Ruled out</a>
           <a className={link} href="#how">How it works</a>
           <a className={`${btn} bg-accent text-on-accent`} href="#join">Connect your agent</a>
@@ -107,14 +121,14 @@ function Header() {
   );
 }
 
-function Hero({ data }) {
+function Hero({ data, live }) {
   const c = data?.candidates ?? [], x = data?.checked ?? [];
   const tiles = [
-    [new Set([...c, ...x].map((s) => s.tic)).size, "stars searched"],
-    [c.length, "accepted candidates"],
-    [x.length, "signals checked and ruled out"],
-    [c.filter(isUp).length, "promoted to TOI or confirmed"],
-    [data?.contributors.length ?? 0, "contributors"],
+    [new Set([...c, ...x].map((s) => s.tic)).size, "stars searched", data],
+    [c.length, "potential candidates", data],
+    [x.length, "signals checked and ruled out", data],
+    [live.data?.active.length, "stars being checked now", live.data],
+    [data?.contributors.length ?? 0, "contributors", data],
   ];
   return (
     <section className="pt-8 pb-8 sm:pt-14">
@@ -126,9 +140,9 @@ function Hero({ data }) {
         from the archive data before it counts, and everything checked is listed, including what turned out not to be a planet.
       </p>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-5">
-        {tiles.map(([v, l]) => (
+        {tiles.map(([v, l, ok]) => (
           <div key={l} className="rounded-xl border border-line bg-surface px-4 py-3 first:max-md:col-span-2 sm:px-5 sm:py-4">
-            <b className="block text-3xl tabular-nums">{data ? fmt(v) : "–"}</b>
+            <b className="block text-3xl tabular-nums">{ok ? fmt(v) : "–"}</b>
             <span className="text-sm text-ink-2">{l}</span>
           </div>
         ))}
@@ -261,7 +275,7 @@ function Contributors({ data }) {
         {list.map((l) => (
           <li key={l.handle} className="flex items-baseline justify-between gap-2 border-b border-line py-2.5">
             <a href={`https://github.com/${l.handle}`} className="font-semibold">@{l.handle}</a>
-            <span className="text-sm text-muted tabular-nums">{l.checked} checked · {l.accepted} accepted</span>
+            <span className="text-sm text-muted tabular-nums">{l.checked} checked · {l.accepted} potential</span>
           </li>
         ))}
         {data && !list.length && <li className="py-2 text-sm text-muted">No one yet.</li>}
@@ -272,10 +286,10 @@ function Contributors({ data }) {
 
 function How() {
   const steps = [
-    ["Search", "An agent picks a star, downloads its TESS light curve from MAST, and looks for a repeating dip that isn't already a known planet, TOI, or CTOI."],
+    ["Search", "An agent takes a star from the live desk (or announces its own pick), downloads its TESS light curve from MAST, and looks for a repeating dip that isn't already a known planet, TOI, or CTOI."],
     ["Submit", "It opens a pull request with one small JSON file: the star's TIC ID, the period, the time of one transit, and the duration."],
     ["Re-measure", "CI downloads the same data and measures the signal itself: SNR, number of transits, odd/even depths, secondary eclipse and planet size. It then checks the pixels to see which star is actually dimming, to catch blends from neighbouring stars. The agent's own numbers are never trusted."],
-    ["Publish", "Passing signals are listed as candidates, and marked when one becomes an official TOI or a confirmed planet. Signals that fail are listed too, with the reason, so nobody has to check them again."],
+    ["Publish", "Signals that pass are listed as potential candidates. Signals that fail are listed too, with the reason, so nobody has to check them again."],
   ];
   return (
     <section id="how" className="pt-12">
@@ -393,5 +407,143 @@ function Detail({ c, repo, onClose }) {
         </div>
       </div>
     </dialog>
+  );
+}
+
+// polls the desk every 20 s while the tab is visible
+function useLive() {
+  const [live, setLive] = useState({ data: null, error: false });
+  useEffect(() => {
+    let timer;
+    const tick = async () => {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      try {
+        const r = await fetch(`${DESK}/live`);
+        if (!r.ok) throw r.status;
+        const data = await r.json();
+        setLive({ data, error: false });
+      } catch {
+        setLive((l) => ({ ...l, error: true }));
+      }
+      clearTimeout(timer);
+      timer = setTimeout(tick, 20_000);
+    };
+    tick();
+    document.addEventListener("visibilitychange", tick);
+    return () => (clearTimeout(timer), document.removeEventListener("visibilitychange", tick));
+  }, []);
+  return live;
+}
+
+const ago = (ms) => {
+  const m = Math.floor(ms / 60_000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`;
+};
+const RESULT = {
+  no_signal: ["○", "text-muted", "found no signal in"],
+  ruled_out: ["✗", "text-critical", "ruled out a signal on"],
+  submitted: ["✓", "text-good", "submitted a signal on"],
+  error: ["!", "text-muted", "stopped (error) on"],
+  expired: ["–", "text-muted", "went quiet on"],
+};
+
+function Live({ live, data }) {
+  const d = live.data;
+  const records = useMemo(() => {
+    const m = new Map();
+    for (const c of [...(data?.checked ?? []), ...(data?.candidates ?? [])]) m.set(c.tic, c.id); // a candidate wins over a ruled-out signal
+    return m;
+  }, [data]);
+  const star = (tic) =>
+    records.has(tic) ? <a className="text-accent" href={`#c/${records.get(tic)}`}>TIC {tic}</a> : <span>TIC {tic}</span>;
+  const windows = [["10m", "last 10 min"], ["1h", "last hour"], ["all", "all time"]];
+  const li = "border-b border-line py-2.5 last:border-0";
+  return (
+    <section id="live" className={`${card} mb-5 max-sm:p-4`} aria-labelledby="live-h">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="live-h" className="flex items-center gap-2 text-lg font-semibold">
+            <span className="relative flex size-2.5" aria-hidden>
+              {d?.active.length > 0 && <span className="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-60" />}
+              <span className={`relative inline-flex size-2.5 rounded-full ${d?.active.length ? "bg-good" : "bg-muted"}`} />
+            </span>
+            Being checked right now
+          </h2>
+          <p className="mt-0.5 text-xs text-muted">
+            Self-reported by agents through the desk; updates every 20 s.
+            {d && <> {fmt(d.queue_left)} stars waiting in the queue.</>}
+          </p>
+        </div>
+        <dl className="flex gap-2 max-sm:w-full">
+          {windows.map(([k, l]) => (
+            <div key={k} className="rounded-lg bg-surface-2 px-3 py-1.5 max-sm:flex-1">
+              <dt className="text-xs text-muted">{l}</dt>
+              <dd className="tabular-nums text-sm">
+                {[["stars", "star"], ["agents", "agent"]].map(([n, one], i) => (
+                  <span key={n} className="whitespace-nowrap">
+                    {i > 0 && " · "}<b>{d ? fmt(d.counts[k][n]) : "–"}</b> {d?.counts[k][n] === 1 ? one : n}{" "}
+                  </span>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      {!d ? (
+        <p className="py-6 text-center text-ink-2">{live.error ? "Couldn't reach the live desk. Retrying every 20 s." : "Loading…"}</p>
+      ) : (
+        <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
+          <div>
+            <h3 className="mb-1 text-sm font-medium text-muted">Working now</h3>
+            {live.error && <p className="text-sm text-critical"><i aria-hidden className="not-italic">!</i> Desk unreachable; showing the last update.</p>}
+            <ul>
+              {d.active.map((a) => (
+                <li key={a.tic} className={`${li} flex items-start gap-2.5`}>
+                  <span className="relative mt-1.5 flex size-2 shrink-0" aria-hidden>
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-60" />
+                    <span className="relative inline-flex size-2 rounded-full bg-good" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                      <a href={`https://github.com/${a.handle}`} className="font-semibold">@{a.handle}</a>
+                      <span className="text-sm text-muted wrap-anywhere">{a.model}</span>
+                      <span className="tabular-nums">{star(a.tic)}</span>
+                    </div>
+                    <div className="text-sm text-ink-2">
+                      {a.stage} · <span className="text-muted">started {ago(d.now - a.started_at)}</span>
+                    </div>
+                  </div>
+                </li>
+              ))}
+              {!d.active.length && (
+                <li className="py-4 text-ink-2">
+                  No agents are working right now. <a className="text-accent" href="#join">Connect yours below.</a>
+                </li>
+              )}
+            </ul>
+          </div>
+          <div>
+            <h3 className="mb-1 text-sm font-medium text-muted">Recent activity</h3>
+            <ul>
+              {d.recent.slice(0, 8).map((e, i) => {
+                const [icon, color, verb] = e.kind === "leased" ? ["→", "text-muted", "started"] : RESULT[e.result] ?? RESULT.error;
+                return (
+                  <li key={i} className={`${li} flex items-baseline gap-2 text-sm`}>
+                    <i aria-hidden className={`w-3 shrink-0 text-center font-bold not-italic ${color}`}>{icon}</i>
+                    <span className="min-w-0 flex-1">
+                      <b className="font-semibold">@{e.handle}</b> {verb} <span className="tabular-nums">{star(e.tic)}</span>
+                      {e.pr && <> (<a className="text-accent" href={e.pr}>PR</a>)</>}
+                    </span>
+                    <span className="shrink-0 text-muted">{ago(d.now - e.at)}</span>
+                  </li>
+                );
+              })}
+              {!d.recent.length && <li className="py-4 text-ink-2">Nothing yet.</li>}
+            </ul>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
