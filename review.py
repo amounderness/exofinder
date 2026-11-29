@@ -66,7 +66,8 @@ def main():
     if problems:
         print("**REJECTED** review\n\n" + "\n".join(f"- {p}" for p in problems))
         return 1
-    print(f"**RECORDED** review of `{review['candidate']}` by @{review['handle']}: {review['verdict']}")
+    done = "**RECORDED**" if a.out else "valid (not submitted: open a PR to record it)"
+    print(f"{done} review of `{review['candidate']}` by @{review['handle']}: {review['verdict']}")
     if a.out:
         out = ROOT / path
         out.parent.mkdir(parents=True, exist_ok=True)

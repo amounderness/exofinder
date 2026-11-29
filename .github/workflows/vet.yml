@@ -63,7 +63,7 @@ jobs:
         if: env.CODE == '0'
         run: |
           gh pr comment "$PR" --body-file report.md
-          gh pr close "$PR"
+          gh pr close "$PR" --delete-branch || true
       - name: Reject or fault
         if: env.CODE != '0'
         run: |

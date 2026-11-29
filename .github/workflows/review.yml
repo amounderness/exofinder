@@ -45,5 +45,5 @@ jobs:
           git add "$FILE"
           git commit -qm "review $FILE (#$PR)"
           git push -q origin main
-          gh pr close "$PR"
+          gh pr close "$PR" --delete-branch || true # fork branches can't be deleted from here; that's fine
           gh workflow run publish.yml # pushes made with GITHUB_TOKEN don't trigger workflows
