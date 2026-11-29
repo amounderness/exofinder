@@ -38,6 +38,14 @@ CALIBRATION = {"candidates/120258315-tce-2912", "candidates/132022468-tce-1859",
 SUMMARY = ("depth_ppm", "snr", "n_transits", "failed", "known")  # what the tables need; the rest is fetched per record
 
 
+def priority(v):
+    """Review order for candidates: small and single-looking first. Binaries are almost always large, so size is the
+    best cheap prior; RUWE > 1.4 means Gaia sees a hidden companion (68 of the first 253 candidates)."""
+    rp, ruwe = v.get("rp_rearth"), v.get("ruwe")
+    score = -1 if rp is None else 3 if rp < 4 else 2 if rp < 8 else 1 if rp < 15 else 0
+    return score - (2 if ruwe is not None and ruwe > 1.4 else 0)
+
+
 def load(folder):
     """Records as table rows. data.json stays small: light curves and checks live in each record file, which the
     site fetches from GitHub when a row is opened."""
@@ -45,6 +53,8 @@ def load(folder):
     for f in sorted((vet.ROOT / folder).glob("*.json")):
         c = json.loads(f.read_text())
         c["id"] = f"{folder}/{f.stem}"
+        if folder == "candidates":
+            c["priority"] = priority(c["vet"])
         c["vet"] = {k: c["vet"][k] for k in SUMMARY if k in c["vet"]}
         if c["id"] in CALIBRATION:
             c["calibration"] = True

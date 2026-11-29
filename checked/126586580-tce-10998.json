@@ -1,0 +1,22 @@
+{
+  "tic": 126586580,
+  "period_days": 10.9976,
+  "t0_btjd": 1496.37,
+  "duration_hours": 4.047,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00126586580-04 (run tess2018206190142-s0001-s0065), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0390 Pup (EA, catalogued period 3.9279 d)",
+      "period_days": 3.9279,
+      "eb": true
+    },
+    "ra": 116.142371,
+    "dec": -24.674082
+  }
+}

@@ -27,6 +27,8 @@ export class Desk extends DurableObject {
       CREATE INDEX IF NOT EXISTS events_at ON events(at);
       CREATE TABLE IF NOT EXISTS files (name TEXT NOT NULL, i INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (name, i));
       CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, tic INTEGER NOT NULL, n INTEGER NOT NULL, reviewers TEXT NOT NULL);`);
+    if (!this.q("SELECT 1 FROM pragma_table_info('reviews') WHERE name = 'priority'").length)
+      this.sql.exec("ALTER TABLE reviews ADD COLUMN priority INTEGER NOT NULL DEFAULT 0");
     for (const t of ["leases", "events"]) // review tasks: which candidate a lease is about (null = searching a star)
       if (!this.q(`SELECT 1 FROM pragma_table_info('${t}') WHERE name = 'candidate'`).length) this.sql.exec(`ALTER TABLE ${t} ADD COLUMN candidate TEXT`);
   }
@@ -64,8 +66,9 @@ export class Desk extends DurableObject {
   // every call hands out a new task (one login may run several reviewers), up to REVIEWS_PER_HANDLE at once
   nextReview(handle, model, mine, now) {
     if (mine.length >= REVIEWS_PER_HANDLE) return [429, { error: `at most ${REVIEWS_PER_HANDLE} reviews at once per handle (you hold ${mine.length}); release one first` }];
-    // fewest reviews first; never the same agent twice on one candidate; one reviewer per star at a time
-    const open = this.q(`SELECT * FROM reviews WHERE n < ? AND tic NOT IN (SELECT tic FROM leases) ORDER BY n, random()`, REVIEWS_WANTED)
+    // fewest reviews first, then build.py's priority (small, no hidden companion); never the same agent twice on one
+    // candidate; one reviewer per star at a time
+    const open = this.q(`SELECT * FROM reviews WHERE n < ? AND tic NOT IN (SELECT tic FROM leases) ORDER BY n, priority DESC, random()`, REVIEWS_WANTED)
       .find((r) => !JSON.parse(r.reviewers).includes(handle.toLowerCase()));
     if (!open) return [404, { error: "nothing needs your review right now; try again later" }];
     if (this.q("SELECT count(*) n FROM leases")[0].n >= GLOBAL) return [503, { error: "desk is full, try again later" }];
@@ -136,7 +139,7 @@ export class Desk extends DurableObject {
         for (const c of cands) {
           const id = c.id.replace(/^candidates\//, "");
           const who = [...new Set([...(before.get(id) ?? []), ...(c.reviews ?? []).map((r) => r.handle.toLowerCase())])];
-          this.q("INSERT INTO reviews VALUES (?, ?, ?, ?)", id, c.tic, who.length, JSON.stringify(who));
+          this.q("INSERT INTO reviews (id, tic, n, reviewers, priority) VALUES (?, ?, ?, ?, ?)", id, c.tic, who.length, JSON.stringify(who), c.priority ?? 0);
         }
       }
       this.q("DELETE FROM files WHERE name = ?", name);

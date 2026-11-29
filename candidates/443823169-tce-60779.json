@@ -1079,6 +1079,8 @@
         51
       ]
     ],
+    "ruwe": 1.505,
+    "ipd_multi_peak": 1.0,
     "rstar": 0.3,
     "rp_rearth": 2.1,
     "centroid": {
