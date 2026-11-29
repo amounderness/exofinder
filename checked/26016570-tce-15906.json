@@ -1,0 +1,22 @@
+{
+  "tic": 26016570,
+  "period_days": 15.9062,
+  "t0_btjd": 2454.83,
+  "duration_hours": 35.852,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00026016570-03 (run tess2021233042500-s0042-s0046), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX CCDM J03295+2107A (EA, catalogued period 16.6291 d)",
+      "period_days": 16.6291,
+      "eb": true
+    },
+    "ra": 52.367145,
+    "dec": 21.113431
+  }
+}

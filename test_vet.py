@@ -109,8 +109,8 @@ def online():
     sub = lambda tic, p, t0, d: {"tic": tic, "period_days": p, "t0_btjd": t0, "duration_hours": d}
     verdict, lines, _ = vet.vet(sub(*PLANETS["WASP-18 b"]))
     assert verdict == "REJECTED" and "known signal" in lines[0], lines
-    real, real_eb, real_acc = vet.known_periods, vet.known_eb, vet.accepted
-    vet.known_periods, vet.known_eb = (lambda: {}), (lambda *a: None)  # pretend nobody has found or catalogued any of these
+    real, real_eb, real_acc, real_cat = vet.known_periods, vet.known_eb, vet.accepted, vet.catalogs
+    vet.known_periods, vet.known_eb, vet.catalogs = (lambda: {}), (lambda *a: None), (lambda: ({}, set()))  # pretend none are known
     vet.accepted = lambda skip=None: []  # some are in candidates/ themselves
     try:
         for name, args in PLANETS.items():
@@ -122,7 +122,8 @@ def online():
             print(name, verdict, [l for l in lines if "FAIL" in l])
             assert verdict == "REJECTED" and any("FAIL" in l for l in lines), (name, lines)
     finally:
-        vet.known_periods, vet.known_eb, vet.accepted = real, real_eb, real_acc
+        vet.known_periods, vet.known_eb, vet.accepted, vet.catalogs = real, real_eb, real_acc, real_cat
+    assert 257217518 in vet.catalogs()[1]  # period-less single-transit CTOI (agent review found it slipped through)
     known = vet.known_periods()
     for name, tic, p in (("TOI-1708.01, catalogued period 0.25% off", 241173474, 11.47023), ("TOI-4635 at a quarter of its period", 337129672, 12.2769)):
         assert any(vet.known_match(kp, p) for _, kp in known.get(tic, [])), name

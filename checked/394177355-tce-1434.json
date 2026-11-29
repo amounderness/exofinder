@@ -1,0 +1,22 @@
+{
+  "tic": 394177355,
+  "period_days": 1.43422,
+  "t0_btjd": 1683.95,
+  "duration_hours": 5.411,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00394177355-04 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX KIC 4150611 (EA+DSCT+GDOR+EA+EA+EA, catalogued period 94.2234 d)",
+      "period_days": 94.2234,
+      "eb": true
+    },
+    "ra": 289.742578,
+    "dec": 39.26716
+  }
+}

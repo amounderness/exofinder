@@ -146,11 +146,11 @@ def signals():
 
 def shortlist():
     """Signals that are not known, pass every DV cut and are not at the TESS orbit period, strongest first."""
-    known = vet.known_periods()
+    known, singles = vet.catalogs()
     out = []
     for r in signals():
         tic, p = int(r["ticid"]), num(r, "tce_period")
-        if any(vet.same_signal(kp, p) for _, kp in known.get(tic, [])) or not all(cuts(r).values()):
+        if tic in singles or any(vet.known_match(kp, p) for _, kp in known.get(tic, [])) or not all(cuts(r).values()):
             continue
         if any(abs(p / ORBIT / k - 1) < 0.02 for k in (0.5, 1, 2)):
             continue

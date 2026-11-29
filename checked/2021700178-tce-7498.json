@@ -1,0 +1,22 @@
+{
+  "tic": 2021700178,
+  "period_days": 7.49775,
+  "t0_btjd": 3587.3,
+  "duration_hours": 1.749,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 02021700178-01 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0447 Cep (EA+ELL:, catalogued period 7.52655 d)",
+      "period_days": 7.52655,
+      "eb": true
+    },
+    "ra": 332.747676,
+    "dec": 63.3995
+  }
+}

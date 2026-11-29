@@ -357,9 +357,10 @@ def known_eb(tic, ra, dec, period, source=None):
 
 
 @functools.lru_cache  # once per process: the pipeline judges thousands of signals; catalogs change daily at most
-def known_periods():
-    """{tic: [(source, period)]} from TOI, CTOI and confirmed-planet lists."""
-    known = {}
+def catalogs():
+    """({tic: [(source, period)]}, {tics with a period-less TOI/CTOI}) from the TOI, CTOI and confirmed-planet lists.
+    Period-less rows are single-transit candidates: the signal on that star is already known (257217518)."""
+    known, singles = {}, set()
     for name, (url, tic_col, p_col) in CATALOGS.items():
         try:
             with urllib.request.urlopen(url, timeout=120) as r:
@@ -368,10 +369,19 @@ def known_periods():
             raise Fault(f"{name} catalog: {e}")
         for row in rows:
             try:
-                known.setdefault(int(row[tic_col].replace("TIC", "")), []).append((name, float(row[p_col])))
+                tic = int(row[tic_col].replace("TIC", ""))
             except ValueError:
-                pass  # blank period (single transits etc.)
-    return known
+                continue
+            try:
+                known.setdefault(tic, []).append((name, float(row[p_col])))
+            except ValueError:
+                if name != "confirmed":
+                    singles.add(tic)
+    return known, singles
+
+
+def known_periods():
+    return catalogs()[0]
 
 
 def accepted(skip=None):
@@ -390,6 +400,8 @@ def vet(sub, path=None, progress=lambda stage: None):
     for f, c in accepted(skip=path):
         if c["tic"] == tic and same_signal(c["period_days"], period):
             return "REJECTED", [f"- already claimed in `{f.name}` by @{c.get('handle')}"], {"failed": ["claimed"]}
+    if tic in catalogs()[1]:
+        return "REJECTED", ["- known signal: a single-transit TOI/CTOI on this star"], {"failed": ["known"], "known": {"source": "TOI/CTOI single-transit", "period_days": None}}
     hits = [(abs(np.log(p / period)), source, p) for source, p in known_periods().get(tic, []) if known_match(p, period)]
     if hits:
         _, source, p = min(hits)
