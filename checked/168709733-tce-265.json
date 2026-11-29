@@ -1,0 +1,23 @@
+{
+  "tic": 168709733,
+  "period_days": 0.2647,
+  "t0_btjd": 2637.55,
+  "duration_hours": 0.808,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00168709733-01 (run tess2019199201929-s0014-s0050), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX IW Boo (EW, 0\" away)",
+      "period_days": 0.2647426,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 214.192936,
+    "dec": 43.145851
+  }
+}
