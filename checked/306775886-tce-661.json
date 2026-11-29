@@ -1,0 +1,23 @@
+{
+  "tic": 306775886,
+  "period_days": 0.660542,
+  "t0_btjd": 1325.81,
+  "duration_hours": 2.345,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00306775886-03 (run tess2018206190142-s0001-s0096), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX UNSW-V 743 (EW, 116\" away)",
+      "period_days": 0.33029,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 121.578565,
+    "dec": -67.17312
+  }
+}
