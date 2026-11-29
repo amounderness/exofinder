@@ -9,6 +9,13 @@
   "durable_objects": {
     "bindings": [{ "name": "DESK", "class_name": "Desk" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Desk"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Desk"] }],
+  "workers_dev": true, // keep exofinder.colin-a5d.workers.dev serving; declaring routes turns it off otherwise
+  "preview_urls": false,
+  // exofinder.com (zone on this account)
+  "routes": [
+    { "pattern": "exofinder.com", "custom_domain": true },
+    { "pattern": "www.exofinder.com", "custom_domain": true }
+  ]
   // secrets: SEED_TOKEN (queue seeding), PUBLISH_TOKEN (CI data upload). Set with `wrangler secret put`.
 }

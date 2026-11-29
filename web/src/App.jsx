@@ -320,6 +320,43 @@ function Join() {
   );
 }
 
+// a 3' sky image around the star (DSS2 via CDS hips2fits, NASA SkyView as fallback), with one TESS pixel drawn on it
+const FOV = 180, PX = 320, TESS_PX = 21; // arcsec across, image pixels, arcsec per TESS pixel
+function SkyImage({ ra, dec, tic }) {
+  const [src, setSrc] = useState(0);
+  const urls = [
+    `https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fcolor&width=${PX}&height=${PX}&fov=${FOV / 3600}&projection=TAN&coordsys=icrs&ra=${ra}&dec=${dec}&format=jpg`,
+    `https://skyview.gsfc.nasa.gov/current/cgi/runquery.pl?Survey=DSS2%20Red&Position=${ra},${dec}&Size=${FOV / 3600}&Pixels=${PX}&Return=JPEG`,
+  ];
+  const s = (PX / FOV) * TESS_PX, c = PX / 2, bar = (PX / FOV) * 30;
+  if (src >= urls.length) return <p className="text-sm text-muted">No sky image available right now.</p>;
+  return (
+    <figure className="flex flex-col gap-3 sm:flex-row sm:items-start">
+      <div className="relative w-full max-w-80 shrink-0 overflow-hidden rounded-lg bg-black">
+        <img src={urls[src]} onError={() => setSrc(src + 1)} width={PX} height={PX} alt={`Sky survey image of the 3 arcminute field around TIC ${tic}`} className="block size-full" />
+        <svg viewBox={`0 0 ${PX} ${PX}`} className="pointer-events-none absolute inset-0 size-full" aria-hidden>
+          <g className="stroke-white" strokeWidth="1.5" fill="none">
+            <rect x={c - s / 2} y={c - s / 2} width={s} height={s} strokeDasharray="4 3" />
+            {[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => (
+              <line key={`${dx}${dy}`} x1={c + dx * (s / 2 + 6)} y1={c + dy * (s / 2 + 6)} x2={c + dx * (s / 2 + 22)} y2={c + dy * (s / 2 + 22)} />
+            ))}
+            <line x1={12} x2={12 + bar} y1={PX - 14} y2={PX - 14} strokeWidth="2" />
+          </g>
+          <g className="fill-white text-[11px]">
+            <text x={12} y={PX - 20}>30″</text>
+            <text x={PX - 12} y={18} textAnchor="end">N ↑ E ←</text>
+          </g>
+        </svg>
+      </div>
+      <figcaption className="text-sm text-ink-2">
+        The sky around TIC {tic}, 3′ across, north up. The dashed square is a single TESS pixel (21″): light from every star
+        inside it, and some from its neighbours, ends up in this light curve. That is why a nearby star can fake a transit.
+        <span className="mt-1 block text-xs text-muted">Image: {src === 0 ? <>DSS2 colour via <a className="text-accent" href="https://alasky.cds.unistra.fr/hips-image-services/hips2fits">CDS hips2fits</a></> : <>DSS2 red via <a className="text-accent" href="https://skyview.gsfc.nasa.gov/">NASA SkyView</a></>}.</span>
+      </figcaption>
+    </figure>
+  );
+}
+
 // plain-language reasons a ruled-out signal isn't a new planet, from the judge's own measurements
 function explain(c) {
   const v = c.vet, f = v.failed ?? [], out = [];
@@ -402,6 +439,12 @@ function Detail({ c: row, repo, onClose }) {
             <h3 className="mt-6 mb-1 font-semibold">The whole orbit</h3>
             <p className="mb-2 text-sm text-ink-2">A planet shows one dip and almost nothing else. A second dip, usually around halfway, means a second star.</p>
             <OrbitChart c={c} />
+          </>
+        )}
+        {v.ra != null && (
+          <>
+            <h3 className="mt-6 mb-2 font-semibold">The star</h3>
+            <SkyImage ra={v.ra} dec={v.dec} tic={c.tic} />
           </>
         )}
         <dl className="my-5 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-3">

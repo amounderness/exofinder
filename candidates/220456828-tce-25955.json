@@ -308,6 +308,8 @@
     "centroid": {
       "skipped": "saturated star (Tmag 6.4)"
     },
-    "failed": []
+    "failed": [],
+    "ra": 74.281143,
+    "dec": -58.069637
   }
 }

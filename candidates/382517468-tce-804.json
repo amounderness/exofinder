@@ -278,6 +278,8 @@
       "offset_sigma": 4.6,
       "sectors": 4
     },
-    "failed": []
+    "failed": [],
+    "ra": 117.414155,
+    "dec": -63.700245
   }
 }

@@ -303,14 +303,15 @@ def vet(sub, path=None):
         _, source, p = min(hits)
         return "REJECTED", [f"- known signal: {source} period {p} d"], {"failed": ["known"], "known": {"source": source, "period_days": p}}
     rs, tmag, pm, pos = star(tic)
+    where = {"ra": round(pos[0], 6), "dec": round(pos[1], 6)} if pos else {}  # for the site's sky image
     eb = pos and known_eb(tic, *pos, period)
     if eb:
-        return "REJECTED", [f"- known eclipsing binary: {eb[0]}, period {eb[1]} d"], {"failed": ["known"], "known": {"source": eb[0], "period_days": eb[1], "eb": True}}
+        return "REJECTED", [f"- known eclipsing binary: {eb[0]}, period {eb[1]} d"], {"failed": ["known"], "known": {"source": eb[0], "period_days": eb[1], "eb": True}} | where
     data = load(tic, period, t0, dur)
     if data is None:
         return "REJECTED", [f"- no {'/'.join(AUTHORS)} light curve on MAST for TIC {tic}"], {"failed": ["no data"]}
     author, sectors, time, flux = data
-    m = measure(time, flux, period, t0, dur) | {"author": author, "sectors": sectors}
+    m = measure(time, flux, period, t0, dur) | {"author": author, "sectors": sectors} | where
     m["fold"] = fold(time, flux, period, t0, dur)
     m["orbit"] = orbit(time, flux, period, t0)
     if rs and m["depth_ppm"] > 0:
