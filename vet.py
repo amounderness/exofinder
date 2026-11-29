@@ -405,6 +405,13 @@ def vet(sub, path=None):
     return ("REJECTED" if m["failed"] else "ACCEPTED"), lines, m
 
 
+def plain(o):
+    """json.dumps fallback: numpy scalars (checks compare numpy floats, giving numpy bools) as Python values."""
+    if isinstance(o, np.generic):
+        return o.item()
+    raise TypeError(f"not JSON serializable: {type(o).__name__}")
+
+
 def record(sub, verdict, m, handle, name):
     """Save a judged signal: candidates/<name> if ACCEPTED, checked/<name> if it was measured and ruled out.
     Malformed, duplicate or data-less submissions teach nothing and are not kept. Returns the path or None."""
@@ -416,7 +423,7 @@ def record(sub, verdict, m, handle, name):
     rec = keep | {"handle": handle, "accepted" if verdict == "ACCEPTED" else "checked": datetime.now(timezone.utc).date().isoformat(), "vet": m}
     if "fold" in m:  # the checks as judged, with their thresholds at the time, so a record explains itself
         rec["checks"] = [{"name": n, "ok": ok, "detail": d} for n, ok, d in checks(m)]
-    path.write_text(json.dumps(rec, indent=2) + "\n")
+    path.write_text(json.dumps(rec, indent=2, default=plain) + "\n")
     return path
 
 

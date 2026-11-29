@@ -1,5 +1,8 @@
 """python test_vet.py [--online]   (online judges real planets and eclipsing binaries from MAST; slow on first run)"""
+import json
+import pathlib
 import sys
+import tempfile
 
 import numpy as np
 
@@ -55,6 +58,15 @@ def offline():
             raise AssertionError(bad)
         except ValueError:
             pass
+    # a record of real judge output must be writable JSON (numpy bools from the checks once broke every record)
+    root, vet.ROOT = vet.ROOT, pathlib.Path(tempfile.mkdtemp())
+    try:
+        t_, f_ = synthetic()
+        m = vet.measure(t_, f_, 3.3, 1500.0, 0.1) | {"fold": vet.fold(t_, f_, 3.3, 1500.0, 0.1), "orbit": vet.orbit(t_, f_, 3.3, 1500.0)}
+        path = vet.record({"tic": 1, "period_days": 3.3, "t0_btjd": 1500.0, "duration_hours": 2.4}, "ACCEPTED", m, "tester", "1-a.json")
+        assert json.loads(path.read_text())["checks"], path
+    finally:
+        vet.ROOT = root
     print("offline ok")
 
 
