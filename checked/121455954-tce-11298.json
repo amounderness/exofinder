@@ -1,0 +1,22 @@
+{
+  "tic": 121455954,
+  "period_days": 11.2983,
+  "t0_btjd": 1627.5,
+  "duration_hours": 5.554,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00121455954-05 (run tess2018206190142-s0001-s0069), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0836 Ara (EA, catalogued period 7.03418 d)",
+      "period_days": 7.0341771,
+      "eb": true
+    },
+    "ra": 254.977185,
+    "dec": -46.317282
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "tic": 350443417,
+  "period_days": 1.2612,
+  "t0_btjd": 2361.85,
+  "duration_hours": 0.574,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00350443417-04 (run tess2021147062104-s0039-s0039), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX WZ Pic (EA, catalogued period 1.21672 d)",
+      "period_days": 1.21672,
+      "eb": true
+    },
+    "ra": 85.304633,
+    "dec": -57.441166
+  }
+}
