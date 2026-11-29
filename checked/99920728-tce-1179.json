@@ -15,6 +15,8 @@
       "source": "TESS EB catalog",
       "period_days": 2.3585278,
       "eb": true
-    }
+    },
+    "ra": 169.746196,
+    "dec": 64.643414
   }
 }

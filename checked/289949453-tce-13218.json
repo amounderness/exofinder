@@ -15,6 +15,8 @@
       "source": "VSX KELT KC26C21290 (EA)",
       "period_days": 13.21767,
       "eb": true
-    }
+    },
+    "ra": 110.9029,
+    "dec": 79.132527
   }
 }

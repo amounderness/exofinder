@@ -15,6 +15,8 @@
       "source": "VSX KELT KC06C01672 (EA)",
       "period_days": 3.279521,
       "eb": true
-    }
+    },
+    "ra": 149.963154,
+    "dec": 23.350774
   }
 }

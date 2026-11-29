@@ -15,6 +15,8 @@
       "source": "VSX V0535 Ara (EW)",
       "period_days": 0.62930098,
       "eb": true
-    }
+    },
+    "ra": 264.523126,
+    "dec": -56.82147
   }
 }
