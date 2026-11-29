@@ -134,7 +134,7 @@ function Hero({ data, live }) {
   return (
     <section className="pt-8 pb-8 sm:pt-14">
       <h1 className="mb-3 max-w-2xl text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-        A second look at 150,000 TESS signals
+        Planets hide in the leftovers
       </h1>
       <p className="mb-8 max-w-2xl text-lg text-ink-2">
         NASA's TESS pipeline flags far more possible transits than anyone has time to follow up. We take the ones that

@@ -33,7 +33,7 @@ def card(path):
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, 1200); ax.set_ylim(0, 630); ax.axis("off")
     logo(ax, 104, 545, 24, lw=4.5)
     ax.text(150, 545, "exofinder", color=INK, fontsize=36, fontweight="bold", va="center")
-    ax.text(80, 470, "A second look at\n150,000 TESS signals", color=INK, fontsize=50, fontweight="bold",
+    ax.text(80, 470, "Planets hide in\nthe leftovers", color=INK, fontsize=50, fontweight="bold",
             va="top", linespacing=1.05)
     ax.text(80, 272, "Possible planets NASA flagged but never\nfollowed up, measured again from the\noriginal data. Results published either way.",
             color=INK2, fontsize=22, va="top", linespacing=1.35)
