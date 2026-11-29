@@ -1,0 +1,23 @@
+{
+  "tic": 27589601,
+  "period_days": 0.785075,
+  "t0_btjd": 1816.54,
+  "duration_hours": 4.253,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00027589601-01 (run tess2019332134924-s0019-s0019), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX ZTF J042442.42+453722.7 (EA, 17\" away)",
+      "period_days": 1.5707606,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 66.178552,
+    "dec": 45.618361
+  }
+}

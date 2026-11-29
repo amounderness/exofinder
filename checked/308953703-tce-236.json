@@ -1,0 +1,23 @@
+{
+  "tic": 308953703,
+  "period_days": 0.235766,
+  "t0_btjd": 2882.37,
+  "duration_hours": 0.491,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00308953703-02 (run tess2022302194443-s0058-s0058), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX NSV 15349 (EA/DM+DSCT, catalogued period 2.37229 d)",
+      "period_days": 2.37229,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 24.67362,
+    "dec": 52.5188
+  }
+}

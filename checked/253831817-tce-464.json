@@ -1,0 +1,23 @@
+{
+  "tic": 253831817,
+  "period_days": 0.464491,
+  "t0_btjd": 3126.87,
+  "duration_hours": 1.777,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00253831817-01 (run tess2023182031434-s0067-s0067), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX BB CrA (RRAB, 75\" away)",
+      "period_days": 0.4644827,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 283.05148,
+    "dec": -41.118832
+  }
+}

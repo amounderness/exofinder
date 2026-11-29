@@ -21,6 +21,10 @@
     "dip_depth_ppm": 943.4,
     "dip_noise_snr": 22.83,
     "dip_albedo": 7.34,
+    "mod_2p_ppm": 44.4,
+    "mod_2p_noise_ppm": 55.5,
+    "wave_ppm": 1500.7,
+    "wave_depth_left": 1.63,
     "author": "SPOC",
     "sectors": [
       1,
@@ -1082,8 +1086,13 @@
         586
       ]
     ],
+    "ruwe": 10.307,
+    "ipd_multi_peak": 57.0,
     "rstar": 0.93,
     "rp_rearth": 3.7,
+    "mstar": 0.91,
+    "a_rstar": 3.29,
+    "duration_factor": 0.96,
     "centroid": {
       "offset_arcsec": 3.9,
       "offset_sigma": 2.2,
@@ -1118,9 +1127,24 @@
       "detail": "3.7 Earth radii for a 0.93 R_sun star (need <= 22.4, 2 R_Jup)"
     },
     {
+      "name": "orbit at 2P",
+      "ok": true,
+      "detail": "out-of-transit flux varies by 44.4 ppm at twice the period, 55.5 at control periods (fails if > 2.0x): an EB with a 2P orbit?"
+    },
+    {
       "name": "eccentric secondary",
       "ok": true,
       "detail": "strongest dip elsewhere: phase 0.33, SNR 35.4 (noise reaches 22.83), 943.4 ppm, implied albedo 7.34 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
+    },
+    {
+      "name": "orbit size",
+      "ok": true,
+      "detail": "a/R* 3.29 for a 0.91 M_sun, 0.93 R_sun star (need >= 1.5; no known planet is under 2)"
+    },
+    {
+      "name": "duration",
+      "ok": true,
+      "detail": "0.96x the longest central transit at this stellar density (need <= 2.0x, allowing eccentricity)"
     },
     {
       "name": "centroid",

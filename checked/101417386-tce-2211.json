@@ -1,0 +1,23 @@
+{
+  "tic": 101417386,
+  "period_days": 2.21145,
+  "t0_btjd": 1543.57,
+  "duration_hours": 5.883,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00101417386-01 (run tess2019059170935-s0009-s0009), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0435 Hya (EA, 117\" away)",
+      "period_days": 2.211,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 148.931441,
+    "dec": -19.677084
+  }
+}

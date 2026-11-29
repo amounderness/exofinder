@@ -1,0 +1,23 @@
+{
+  "tic": 298967445,
+  "period_days": 39.8136,
+  "t0_btjd": 1720.87,
+  "duration_hours": 6.47,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00298967445-04 (run tess2019199201929-s0014-s0041), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0474 Cyg (EA/DS, catalogued period 23.6588 d)",
+      "period_days": 23.65881,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 288.506852,
+    "dec": 49.094886
+  }
+}

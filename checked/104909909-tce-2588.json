@@ -1,0 +1,23 @@
+{
+  "tic": 104909909,
+  "period_days": 2.58832,
+  "t0_btjd": 1685.43,
+  "duration_hours": 4.834,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00104909909-05 (run tess2019199201929-s0014-s0078), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V2894 Cyg (EA:, catalogued period 2.5819 d)",
+      "period_days": 2.5819,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 300.60635,
+    "dec": 35.669852
+  }
+}

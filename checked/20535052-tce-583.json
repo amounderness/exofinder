@@ -1,0 +1,23 @@
+{
+  "tic": 20535052,
+  "period_days": 0.583075,
+  "t0_btjd": 2390.77,
+  "duration_hours": 2.188,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00020535052-01 (run tess2019199201929-s0014-s0055), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX PS1-3PI J185711.09+322239.2 (RRAB, 104\" away)",
+      "period_days": 0.583102,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 284.325546,
+    "dec": 32.392711
+  }
+}

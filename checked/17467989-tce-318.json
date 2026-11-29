@@ -1,0 +1,23 @@
+{
+  "tic": 17467989,
+  "period_days": 0.317736,
+  "t0_btjd": 1956.1,
+  "duration_hours": 0.535,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00017467989-01 (run tess2019199201929-s0014-s0026), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX ROTSE1 J161118.72+353818.9 (EW, 1\" away)",
+      "period_days": 0.31766301,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 242.827755,
+    "dec": 35.63863
+  }
+}

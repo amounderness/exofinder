@@ -1,0 +1,23 @@
+{
+  "tic": 219740926,
+  "period_days": 0.534539,
+  "t0_btjd": 1711.88,
+  "duration_hours": 2.175,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00219740926-01 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0346 Dra (RRAB/BL, 116\" away)",
+      "period_days": 0.53452,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 242.15239,
+    "dec": 62.485438
+  }
+}
