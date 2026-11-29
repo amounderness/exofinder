@@ -1,0 +1,23 @@
+{
+  "tic": 272716963,
+  "period_days": 39.3838,
+  "t0_btjd": 3321.68,
+  "duration_hours": 2.355,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00272716963-01 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX KOI-686 (EA, catalogued period 52.5135 d)",
+      "period_days": 52.5135456,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 296.840755,
+    "dec": 43.64709
+  }
+}

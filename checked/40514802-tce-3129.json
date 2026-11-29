@@ -1,0 +1,23 @@
+{
+  "tic": 40514802,
+  "period_days": 3.12902,
+  "t0_btjd": 1328.1,
+  "duration_hours": 8.887,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00040514802-01 (run tess2018206190142-s0001-s0013), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX LMC V1385 (DCEP, 63\" away)",
+      "period_days": 3.129097,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 77.748968,
+    "dec": -69.204996
+  }
+}

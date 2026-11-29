@@ -1,0 +1,23 @@
+{
+  "tic": 257720864,
+  "period_days": 0.458589,
+  "t0_btjd": 2962.92,
+  "duration_hours": 1.813,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00257720864-01 (run tess2023018070040-s0061-s0061), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX NSV 1888 (RRAB/BL, 98\" away)",
+      "period_days": 0.458739,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 78.3412,
+    "dec": -58.557627
+  }
+}

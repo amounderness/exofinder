@@ -1,0 +1,23 @@
+{
+  "tic": 72593068,
+  "period_days": 0.636716,
+  "t0_btjd": 2307.74,
+  "duration_hours": 1.92,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00072593068-01 (run tess2021092173506-s0037-s0037), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX FY Hya (RRAB, 144\" away)",
+      "period_days": 0.6366489,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 208.356107,
+    "dec": -29.597389
+  }
+}

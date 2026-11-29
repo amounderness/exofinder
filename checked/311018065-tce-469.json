@@ -1,0 +1,23 @@
+{
+  "tic": 311018065,
+  "period_days": 0.468775,
+  "t0_btjd": 1983.9,
+  "duration_hours": 1.592,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00311018065-01 (run tess2019199201929-s0014-s0055), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V1267 Her (RRAB, 141\" away)",
+      "period_days": 0.4687883,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 262.30435,
+    "dec": 27.854999
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "tic": 384298808,
+  "period_days": 0.456403,
+  "t0_btjd": 4127.25,
+  "duration_hours": 1.516,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00384298808-01 (run tess2026086122114-s0102-s0102), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX BQ Aps (RRAB, 141\" away)",
+      "period_days": 0.4563,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 246.519116,
+    "dec": -81.160689
+  }
+}

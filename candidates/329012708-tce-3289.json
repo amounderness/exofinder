@@ -1078,6 +1078,9 @@
     "ipd_multi_peak": 0.0,
     "rstar": 2.39,
     "rp_rearth": 9.2,
+    "mstar": 2.76,
+    "a_rstar": 5.47,
+    "duration_factor": 0.32,
     "centroid": {
       "offset_arcsec": 5.3,
       "offset_sigma": 2.3,
@@ -1120,6 +1123,16 @@
       "name": "eccentric secondary",
       "ok": true,
       "detail": "strongest dip elsewhere: phase 0.596, SNR 6.83 (noise reaches 4.09), 251.2 ppm, implied albedo 52.71 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
+    },
+    {
+      "name": "orbit size",
+      "ok": true,
+      "detail": "a/R* 5.47 for a 2.76 M_sun, 2.39 R_sun star (need >= 1.5; no known planet is under 2)"
+    },
+    {
+      "name": "duration",
+      "ok": true,
+      "detail": "0.32x the longest central transit at this stellar density (need <= 2.0x, allowing eccentricity)"
     },
     {
       "name": "centroid",

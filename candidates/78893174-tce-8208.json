@@ -21,6 +21,8 @@
     "dip_depth_ppm": 92.8,
     "dip_noise_snr": 4.21,
     "dip_albedo": 49.47,
+    "wave_ppm": 33.6,
+    "wave_depth_left": 0.99,
     "author": "SPOC",
     "sectors": [
       108
@@ -1073,6 +1075,9 @@
     ],
     "rstar": 0.79,
     "rp_rearth": 2.2,
+    "mstar": 0.92,
+    "a_rstar": 21.18,
+    "duration_factor": 1.11,
     "centroid": {
       "offset_arcsec": 3.5,
       "offset_sigma": 0.8,
@@ -1110,6 +1115,16 @@
       "name": "eccentric secondary",
       "ok": true,
       "detail": "strongest dip elsewhere: phase 0.567, SNR 4.2 (noise reaches 4.21), 92.8 ppm, implied albedo 49.47 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
+    },
+    {
+      "name": "orbit size",
+      "ok": true,
+      "detail": "a/R* 21.18 for a 0.92 M_sun, 0.79 R_sun star (need >= 1.5; no known planet is under 2)"
+    },
+    {
+      "name": "duration",
+      "ok": true,
+      "detail": "1.11x the longest central transit at this stellar density (need <= 2.0x, allowing eccentricity)"
     },
     {
       "name": "centroid",

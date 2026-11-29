@@ -23,6 +23,8 @@
     "dip_albedo": 19.47,
     "mod_2p_ppm": 1013.7,
     "mod_2p_noise_ppm": 1246.6,
+    "wave_ppm": 981.1,
+    "wave_depth_left": 1.09,
     "author": "SPOC",
     "sectors": [
       61,
