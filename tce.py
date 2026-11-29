@@ -181,19 +181,23 @@ def judge(r):
     """vet.py on one shortlisted signal, leased on the desk while it runs. Returns a one-line summary."""
     tic = int(r["ticid"])
     lease = desk("next", "GET", handle=HANDLE, model=MODEL, tic=tic).get("lease")
-    stage, stop = ["downloading light curve"], threading.Event()
+    stage, stop = ["starting"], threading.Event()
 
     def beats():  # downloads can outlast the desk's 15 min expiry
         while lease and not stop.wait(BEAT_EVERY):
             desk("beat", lease=lease, stage=stage[0])
 
     threading.Thread(target=beats, daemon=True).start()
-    lease and desk("beat", lease=lease, stage=stage[0])
+
+    def progress(now):  # each slow step shows on the site as it starts
+        stage[0] = now
+        lease and desk("beat", lease=lease, stage=now)
+
     sub = {"tic": tic, "period_days": round(num(r, "tce_period"), 6), "t0_btjd": round(num(r, "tce_time0bt"), 5),
            "duration_hours": round(num(r, "tce_duration"), 3), "model": MODEL,
            "notes": f"SPOC TCE {r['tceid']} (run {r['run'].split('_')[0]}), not a known TOI/CTOI/planet; judged by vet.py."}
     try:
-        verdict, lines, m = vet.vet(sub)
+        verdict, lines, m = vet.vet(sub, progress=progress)
         vet.record(sub, verdict, m, HANDLE, name(r))
         result = "submitted" if verdict == "ACCEPTED" else "ruled_out"
     except Exception as e:

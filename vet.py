@@ -361,8 +361,9 @@ def accepted(skip=None):
     return [(f, json.loads(f.read_text())) for f in files if skip is None or f.resolve() != pathlib.Path(skip).resolve()]
 
 
-def vet(sub, path=None):
-    """Returns (verdict, report_lines, metrics); metrics["failed"] names what failed. Raises Fault on our-side errors."""
+def vet(sub, path=None, progress=lambda stage: None):
+    """Returns (verdict, report_lines, metrics); metrics["failed"] names what failed. Raises Fault on our-side errors.
+    progress(stage) is called as each slow step starts, for the live desk."""
     try:
         tic, period, t0, dur = parse(sub)
     except ValueError as e:
@@ -374,14 +375,17 @@ def vet(sub, path=None):
     if hits:
         _, source, p = min(hits)
         return "REJECTED", [f"- known signal: {source} period {p} d"], {"failed": ["known"], "known": {"source": source, "period_days": p}}
+    progress("checking catalogs")
     rs, tmag, pm, pos, source = star(tic)
     where = {"ra": round(pos[0], 6), "dec": round(pos[1], 6)} if pos else {}  # for the site's sky image
     eb = pos and known_eb(tic, *pos, period, source)
     if eb:
         return "REJECTED", [f"- known eclipsing binary: {eb[0]}, period {eb[1]} d"], {"failed": ["known"], "known": {"source": eb[0], "period_days": eb[1], "eb": True}} | where
+    progress("downloading light curve")
     data = load(tic, period, t0, dur)
     if data is None:
         return "REJECTED", [f"- no {'/'.join(AUTHORS)} light curve on MAST for TIC {tic}"], {"failed": ["no data"]}
+    progress("measuring")
     author, sectors, time, flux = data
     m = measure(time, flux, period, t0, dur) | {"author": author, "sectors": sectors} | where
     m["fold"] = fold(time, flux, period, t0, dur)
@@ -396,6 +400,7 @@ def vet(sub, path=None):
             m["centroid"] = {"skipped": f"saturated star (Tmag {tmag:.1f})"}
         else:
             try:
+                progress("downloading pixels for the blend check")
                 m["centroid"] = centroid.offset(tic, period, t0, dur, author, pm) or {"skipped": "transit not measurable in the pixels"}
             except Exception as e:
                 raise Fault(f"pixel data: {e}")
