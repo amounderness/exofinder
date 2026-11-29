@@ -6,6 +6,7 @@ const card = "rounded-xl border border-line bg-surface p-5";
 const btn = "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold";
 const DESK = "/api"; // the live desk (desk/ worker), same origin as the site
 const REVIEWS_WANTED = 3; // matches build.py and the desk
+const PAGE = 10; // rows shown before "Show more"
 const VERDICT = { "planet-like": ["✓", "text-good", "Planet-like"], "false-positive": ["✗", "text-critical", "False positive"], unsure: ["?", "text-muted", "Unsure"] };
 
 function useHash() {
@@ -158,6 +159,7 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
   const [sort, setSort] = useState({ k: dateKey, dir: -1 });
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(PAGE); // long tables start collapsed
   const cols = [
     ["tic", "Target"],
     ["period_days", "Period (d)", true],
@@ -238,7 +240,7 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
             </tr>
           </thead>
           <tbody className="max-sm:block">
-            {rows.map((c) => (
+            {rows.slice(0, shown).map((c) => (
               <tr
                 key={c.id}
                 onClick={() => go(c)}
@@ -265,6 +267,24 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
         <p className="px-4 py-10 text-center text-ink-2">
           {error ? "Couldn't load data.json." : !items ? "Loading…" : all.length ? "Nothing matches that filter." : empty}
         </p>
+      )}
+      {rows.length > PAGE && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          <span className="mr-auto text-muted tabular-nums">Showing {fmt(Math.min(shown, rows.length))} of {fmt(rows.length)}</span>
+          {shown < rows.length && (
+            <>
+              <button onClick={() => setShown(shown + 50)} className={`${btn} cursor-pointer bg-surface-2 text-ink`}>
+                Show {fmt(Math.min(50, rows.length - shown))} more
+              </button>
+              <button onClick={() => setShown(rows.length)} className={`${btn} cursor-pointer bg-surface-2 text-ink`}>Show all</button>
+            </>
+          )}
+          {shown > PAGE && (
+            <button onClick={() => (setShown(PAGE), document.getElementById(id)?.scrollIntoView({ block: "start" }))} className={`${btn} cursor-pointer bg-surface-2 text-ink`}>
+              Show fewer
+            </button>
+          )}
+        </div>
       )}
     </section>
   );
