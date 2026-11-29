@@ -13,6 +13,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -32,6 +33,8 @@ INDEX = "https://archive.stsci.edu/tess/bulk_downloads/bulk_downloads_tce.html"
 DESK = os.environ.get("EXOFINDER_DESK", "https://exofinder.com/api")
 HANDLE, MODEL = "colindm", "pipeline: SPOC TCE + vet.py"
 BEAT_EVERY = 4 * 60  # desk leases expire after 15 min without a beat
+LK_CACHE = pathlib.Path.home() / ".cache" / "lightkurve" / "mastDownload"
+CACHE_CAP_GB = 20  # lightkurve keeps every download; 7,000 judged stars once filled 183 GB and the disk
 ORBIT = 13.7  # days; TESS's orbit, whose scattered light and momentum dumps make periodic systematics
 
 # Cuts on SPOC DV statistics (Twicken et al. 2018, PASP 130, 064502; same definitions as the Kepler DV TCE table).
@@ -205,7 +208,28 @@ def judge(r):
         verdict, m, result = f"FAULT {type(e).__name__}: {str(e)[:80]}", {}, "error"
     stop.set()
     lease and desk("release", lease=lease, result=result)
+    if verdict != "ACCEPTED":
+        forget(tic)
     return f"TIC {tic} P={sub['period_days']} SNR(SPOC)={num(r, 'tce_model_snr'):.1f} -> {verdict} {m.get('failed', '')}"
+
+
+def forget(tic):
+    """Drop a judged star's downloads (light curves, pixel files); only candidates keep theirs, for reviewers."""
+    for d in LK_CACHE.glob(f"*/*{tic:016d}*"):
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def trim():
+    """Evict the oldest downloads while the cache is over CACHE_CAP_GB (also catches TESScut cutouts, which have no TIC
+    in their names)."""
+    dirs = sorted((d.stat().st_mtime, d) for d in LK_CACHE.glob("*/*") if d.is_dir())
+    size = {d: sum(f.stat().st_size for f in d.rglob("*") if f.is_file()) for _, d in dirs}
+    total = sum(size.values())
+    for _, d in dirs:
+        if total <= CACHE_CAP_GB * 1e9:
+            break
+        total -= size[d]
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def publish():
@@ -228,6 +252,8 @@ def run(workers, publish_every, limit):
         for i, f in enumerate(as_completed([ex.submit(judge, r) for r in todo]), 1):
             line = f.result()
             print(f"[{i}/{len(todo)}] {line}", flush=True)
+            if i % 25 == 0:
+                trim()
             if time.time() - last > publish_every:
                 print(publish(), flush=True)
                 last = time.time()
