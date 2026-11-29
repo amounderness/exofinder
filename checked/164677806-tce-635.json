@@ -1,0 +1,23 @@
+{
+  "tic": 164677806,
+  "period_days": 0.634773,
+  "t0_btjd": 1683.91,
+  "duration_hours": 1.581,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00164677806-03 (run tess2019199201929-s0014-s0055), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX T-Lyr1-02109 (EA, catalogued period 4.44733 d)",
+      "period_days": 4.447332,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 284.397563,
+    "dec": 45.128922
+  }
+}

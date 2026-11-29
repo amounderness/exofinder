@@ -1,0 +1,23 @@
+{
+  "tic": 274575202,
+  "period_days": 12.2526,
+  "t0_btjd": 3286.03,
+  "duration_hours": 9.917,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00274575202-02 (run tess2023341070027-s0073-s0073), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX NEV386 (EA+BY, catalogued period 9.20365 d)",
+      "period_days": 9.203648,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 254.825313,
+    "dec": 53.807287
+  }
+}

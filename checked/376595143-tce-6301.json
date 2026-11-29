@@ -1,0 +1,23 @@
+{
+  "tic": 376595143,
+  "period_days": 6.30149,
+  "t0_btjd": 2910.65,
+  "duration_hours": 10.354,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00376595143-02 (run tess2022330181042-s0059-s0059), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0409 Cam (EA, catalogued period 6.6764 d)",
+      "period_days": 6.6764,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 86.682934,
+    "dec": 75.349037
+  }
+}

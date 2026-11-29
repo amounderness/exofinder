@@ -1,0 +1,23 @@
+{
+  "tic": 256640561,
+  "period_days": 0.395305,
+  "t0_btjd": 1764.9,
+  "duration_hours": 1.028,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00256640561-03 (run tess2019199201929-s0014-s0026), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX HIP 107891 (E, catalogued period 0.8602 d)",
+      "period_days": 0.8602,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 327.897372,
+    "dec": 71.885745
+  }
+}
