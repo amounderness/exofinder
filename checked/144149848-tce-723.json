@@ -1,0 +1,22 @@
+{
+  "tic": 144149848,
+  "period_days": 0.722904,
+  "t0_btjd": 2115.94,
+  "duration_hours": 2.004,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00144149848-01 (run tess2020267090513-s0030-s0030), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "TESS EB catalog",
+      "period_days": 0.7233873,
+      "eb": true
+    },
+    "ra": 60.743444,
+    "dec": -44.392173
+  }
+}
