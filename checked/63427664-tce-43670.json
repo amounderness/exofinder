@@ -1,0 +1,22 @@
+{
+  "tic": 63427664,
+  "period_days": 43.6702,
+  "t0_btjd": 1503.24,
+  "duration_hours": 17.218,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00063427664-04 (run tess2018206190142-s0001-s0096), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX LS CMa (EA+SPB, catalogued period 70.01 d)",
+      "period_days": 70.01,
+      "eb": true
+    },
+    "ra": 105.274776,
+    "dec": -25.215633
+  }
+}

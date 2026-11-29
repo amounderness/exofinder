@@ -1,0 +1,22 @@
+{
+  "tic": 175400938,
+  "period_days": 19.8233,
+  "t0_btjd": 1931.79,
+  "duration_hours": 12.141,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00175400938-03 (run tess2019199201929-s0014-s0050), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX MNIC V131 (EA, catalogued period 20.4478 d)",
+      "period_days": 20.4478,
+      "eb": true
+    },
+    "ra": 204.611769,
+    "dec": -3.019181
+  }
+}

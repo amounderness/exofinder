@@ -1,0 +1,22 @@
+{
+  "tic": 270622446,
+  "period_days": 1.22686,
+  "t0_btjd": 1354.28,
+  "duration_hours": 1.115,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00270622446-06 (run tess2018235142541-s0002-s0002), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX AL Scl (EA/DM, catalogued period 2.44509 d)",
+      "period_days": 2.445088,
+      "eb": true
+    },
+    "ra": 358.819126,
+    "dec": -31.921472
+  }
+}

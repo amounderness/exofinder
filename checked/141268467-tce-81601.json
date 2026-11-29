@@ -1,0 +1,22 @@
+{
+  "tic": 141268467,
+  "period_days": 81.6006,
+  "t0_btjd": 1394.7,
+  "duration_hours": 11.649,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00141268467-02 (run tess2018206190142-s0001-s0065), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX UX Men (EA/DM, catalogued period 4.1811 d)",
+      "period_days": 4.1811,
+      "eb": true
+    },
+    "ra": 82.513278,
+    "dec": -76.248708
+  }
+}
