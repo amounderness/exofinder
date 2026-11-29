@@ -1,0 +1,22 @@
+{
+  "tic": 255908136,
+  "period_days": 1.6741,
+  "t0_btjd": 1956.34,
+  "duration_hours": 9.943,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00255908136-02 (run tess2019199201929-s0014-s0026), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V1182 Her (EA, catalogued period 1.9129 d)",
+      "period_days": 1.9129,
+      "eb": true
+    },
+    "ra": 247.09599,
+    "dec": 36.933815
+  }
+}

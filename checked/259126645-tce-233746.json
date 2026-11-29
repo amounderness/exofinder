@@ -1,0 +1,22 @@
+{
+  "tic": 259126645,
+  "period_days": 233.746,
+  "t0_btjd": 1683.76,
+  "duration_hours": 21.35,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00259126645-03 (run tess2019199201929-s0014-s0078), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX UZ Dra (EA+ROT, catalogued period 3.2613 d)",
+      "period_days": 3.261303037,
+      "eb": true
+    },
+    "ra": 291.479391,
+    "dec": 68.935321
+  }
+}
