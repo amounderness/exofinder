@@ -11,6 +11,7 @@ import csv
 import io
 import json
 import pathlib
+import re
 import sys
 import urllib.request
 from datetime import datetime, timezone
@@ -165,7 +166,14 @@ def fetch(tic):
                 break
         else:
             return None
-        lc = sr.download_all(quality_bitmask="default").stitch().remove_nans()
+        try:
+            lc = sr.download_all(quality_bitmask="default").stitch().remove_nans()
+        except Exception as e:  # an interrupted download leaves a corrupt file in lightkurve's cache: drop it, retry once
+            bad = re.search(r"Error in reading Data product (\S+\.fits)", str(e))
+            if not bad:
+                raise
+            pathlib.Path(bad.group(1)).unlink(missing_ok=True)
+            lc = sr.download_all(quality_bitmask="default").stitch().remove_nans()
     except Exception as e:
         raise Fault(f"MAST: {e}")
     return author, [int(s) for s in sorted(set(sr.table["sequence_number"]))], lc

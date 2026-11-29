@@ -18,7 +18,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
 import numpy as np
 
@@ -142,7 +142,8 @@ def done(r):
 def desk(path, method="POST", **q):
     """Report to the live desk; never let it stop the work."""
     try:
-        req = urllib.request.Request(f"{DESK}/{path}?{urllib.parse.urlencode(q)}", method=method)
+        req = urllib.request.Request(f"{DESK}/{path}?{urllib.parse.urlencode(q)}", method=method,
+                                     headers={"User-Agent": "exofinder-pipeline/1"})  # Cloudflare 403s urllib's default
         with urllib.request.urlopen(req, timeout=10) as r:
             return json.loads(r.read())
     except Exception as e:
@@ -191,7 +192,7 @@ def run(workers, publish_every, limit):
     todo = [r for r in shortlist() if not done(r)][:limit]
     print(f"{len(todo)} shortlisted signals to judge with {workers} workers", flush=True)
     last = time.time()
-    with ThreadPoolExecutor(workers) as ex:
+    with ProcessPoolExecutor(workers) as ex:  # processes: lightkurve/astroquery downloads are not thread-safe
         for i, f in enumerate(as_completed([ex.submit(judge, r) for r in todo]), 1):
             line = f.result()
             print(f"[{i}/{len(todo)}] {line}", flush=True)

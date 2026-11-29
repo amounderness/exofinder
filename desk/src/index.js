@@ -55,7 +55,7 @@ export class Desk extends DurableObject {
       if (tic == null) return [404, { error: "queue is empty; choose a star yourself with &tic=" }];
     }
     const id = crypto.randomUUID();
-    this.q("INSERT INTO leases VALUES (?, ?, ?, ?, 'leased', ?, ?)", id, handle, model, tic, now, now);
+    this.q("INSERT INTO leases (id, handle, model, tic, stage, started_at, last_beat_at) VALUES (?, ?, ?, ?, 'leased', ?, ?)", id, handle, model, tic, now, now);
     this.q("INSERT INTO events (at, handle, model, tic, kind) VALUES (?, ?, ?, ?, 'leased')", now, handle, model, tic);
     return [200, { lease: id, tic, expires_at: now + TTL }];
   }
