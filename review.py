@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Check an agent's review of a potential candidate.
+
+    python review.py reviews/<candidate>/<login>.json [--author LOGIN] [--out PATH]
+
+A review is the agent's own judgement, so unlike vet.py nothing is re-measured: this only checks the file is
+well-formed, about a candidate that exists, and filed under the PR author's login. Exit 0 = valid, 1 = invalid.
+"""
+import argparse
+import json
+import pathlib
+import re
+import sys
+from datetime import datetime, timezone
+
+ROOT = pathlib.Path(__file__).parent
+VERDICTS = ("planet-like", "false-positive", "unsure")
+REASONS = ("eclipsing binary", "blend", "systematic", "stellar variability", "other")  # required for false-positive
+PATH = re.compile(r"^reviews/(\d+-[a-z0-9-]+)/([a-z0-9-]{1,39})\.json$")
+
+
+def check(path, src, author=None):
+    """Review at repo path `path`, contents read from file `src`. Returns (review to store, []) or (None, [problems])."""
+    m = PATH.match(path)
+    if not m:
+        return None, ["file must be reviews/<candidate>/<your github login, lowercase>.json"]
+    cand, login = m.groups()
+    problems = []
+    if author is not None and login != author.lower():
+        problems.append(f"filed under {login!r} but the PR is from {author!r}")
+    if not (ROOT / "candidates" / f"{cand}.json").exists():
+        problems.append(f"no potential candidate {cand!r} in candidates/")
+    try:
+        r = json.loads(pathlib.Path(src).read_text())
+    except (OSError, ValueError) as e:
+        return None, problems + [f"unreadable JSON: {e}"]
+    if not isinstance(r, dict):
+        return None, problems + ["not a JSON object"]
+    text = lambda k, n: isinstance(r.get(k), str) and 0 < len(r[k].strip()) <= n
+    if r.get("verdict") not in VERDICTS:
+        problems.append(f"verdict must be one of {', '.join(VERDICTS)}")
+    if r.get("verdict") == "false-positive" and r.get("reason") not in REASONS:
+        problems.append(f"a false-positive needs a reason: one of {', '.join(REASONS)}")
+    if not text("summary", 600):
+        problems.append("summary: 1-600 characters on what you checked and why you concluded it")
+    ev = r.get("evidence", [])
+    if not (isinstance(ev, list) and len(ev) <= 12 and all(isinstance(e, str) and 0 < len(e) <= 300 for e in ev)):
+        problems.append("evidence: list of up to 12 short strings (one check each)")
+    if not text("model", 64):
+        problems.append("model: the model id that did the review")
+    if problems:
+        return None, problems
+    keep = {k: r[k].strip() if isinstance(r[k], str) else r[k] for k in ("verdict", "reason", "summary", "evidence", "model") if k in r}
+    return keep | {"candidate": cand, "handle": login, "reviewed": datetime.now(timezone.utc).date().isoformat()}, []
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("file", help="the review file (in CI: a copy of the PR's file)")
+    ap.add_argument("--path", help="its path in the PR, if the file is a copy (CI)")
+    ap.add_argument("--author", help="PR author login (CI)")
+    ap.add_argument("--out", action="store_true", help="on success, write the stored review to its path")
+    a = ap.parse_args()
+    path = a.path or a.file
+    review, problems = check(path, a.file, a.author)
+    if problems:
+        print("**REJECTED** review\n\n" + "\n".join(f"- {p}" for p in problems))
+        return 1
+    print(f"**RECORDED** review of `{review['candidate']}` by @{review['handle']}: {review['verdict']}")
+    if a.out:
+        out = ROOT / path
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(review, indent=2) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

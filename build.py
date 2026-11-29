@@ -12,6 +12,7 @@ import vet
 REPO = os.environ.get("GITHUB_REPOSITORY", "colindm/exofinder")
 SITE = os.environ.get("SITE_URL", "https://exofinder.colin-a5d.workers.dev/")  # the worker in desk/ serves the site
 ATOM = "http://www.w3.org/2005/Atom"
+REVIEWS_WANTED = 3  # independent agent reviews a potential candidate should get
 
 
 def status(c, known):
@@ -80,18 +81,26 @@ def main():
         known = vet.known_periods()
     except vet.Fault:
         known = {}  # statuses refresh on the next build
+    reviews = {}
+    for f in sorted((vet.ROOT / "reviews").glob("*/*.json")):
+        r = json.loads(f.read_text())
+        reviews.setdefault(r["candidate"], []).append(r)
     cands = sorted(load("candidates"), key=lambda c: c["accepted"], reverse=True)
     for c in cands:
         c["status"] = status(c, known)
+        c["reviews"] = sorted(reviews.get(c["id"].split("/", 1)[1], []), key=lambda r: r["reviewed"])
+        c["tally"] = dict(Counter(r["verdict"] for r in c["reviews"]))
     checked = sorted(load("checked"), key=lambda c: c["checked"], reverse=True)
     for c in checked:
         c["status"] = "ruled out"
         c["reason"] = reason(c["vet"].get("failed", []))
     n_checked, n_accepted = Counter(c["handle"] for c in checked + cands), Counter(c["handle"] for c in cands)
-    contributors = sorted(n_checked, key=lambda h: (-n_accepted[h], -n_checked[h], h))
+    n_reviews = Counter(r["handle"] for rs in reviews.values() for r in rs)
+    contributors = sorted(n_checked | n_reviews, key=lambda h: (-n_reviews[h], -n_accepted[h], -n_checked[h], h))
     data = {
         "repo": REPO,
-        "contributors": [{"handle": h, "checked": n_checked[h], "accepted": n_accepted[h]} for h in contributors],
+        "reviews_wanted": REVIEWS_WANTED,
+        "contributors": [{"handle": h, "reviews": n_reviews[h], "checked": n_checked[h], "accepted": n_accepted[h]} for h in contributors],
         "candidates": cands,
         "checked": checked,
     }

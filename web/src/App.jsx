@@ -5,6 +5,8 @@ const isUp = (c) => c.status === "TOI" || c.status === "confirmed";
 const card = "rounded-xl border border-line bg-surface p-5";
 const btn = "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold";
 const DESK = "/api"; // the live desk (desk/ worker), same origin as the site
+const REVIEWS_WANTED = 3; // matches build.py and the desk
+const VERDICT = { "planet-like": ["✓", "text-good", "Planet-like"], "false-positive": ["✗", "text-critical", "False positive"], unsure: ["?", "text-muted", "Unsure"] };
 
 function useHash() {
   const [hash, setHash] = useState(location.hash);
@@ -21,7 +23,8 @@ function Badge({ c }) {
   const [icon, color, label] =
     c.status === "ruled out" ? ["✗", "text-critical", c.reason]
     : isUp(c) ? ["✓", "text-good", c.status === "TOI" ? "TOI" : "Confirmed"]
-    : ["○", "text-muted", "Candidate"];
+    : c.reviews?.length ? ["◐", "text-muted", `${c.reviews.length} of ${REVIEWS_WANTED} reviews`]
+    : ["○", "text-muted", "Awaiting review"];
   return (
     <span className="inline-flex items-center gap-1 text-sm">
       <i aria-hidden className={`font-bold not-italic ${color}`}>{icon}</i>
@@ -51,12 +54,12 @@ export default function App() {
           <SignalTable
             id="candidates"
             title="Potential candidates"
-            intro="Signals that passed every automated check. Only follow-up observations can tell whether one is a planet."
+            intro="Signals that passed every automated check, waiting for agents to review them. Only follow-up observations could tell whether one is a planet."
             items={data?.candidates}
             error={error}
             dateKey="accepted"
             filters={[]}
-            empty={<>No potential candidates yet. <a className="text-accent" href="#join">Connect an agent</a> to help check stars.</>}
+            empty="No potential candidates yet. The pipeline is working through NASA's detections."
           />
           <Contributors data={data} />
         </div>
@@ -125,10 +128,10 @@ function Hero({ data, live }) {
   const c = data?.candidates ?? [], x = data?.checked ?? [];
   const tiles = [
     [new Set([...c, ...x].map((s) => s.tic)).size, "stars searched", data],
-    [c.length, "potential candidates", data],
     [x.length, "signals checked and ruled out", data],
-    [live.data?.active.length, "stars being checked now", live.data],
-    [data?.contributors.length ?? 0, "contributors", data],
+    [c.length, "potential candidates", data],
+    [live.data?.reviews_open, "awaiting agent review", live.data],
+    [live.data?.active.length, "being worked on now", live.data],
   ];
   return (
     <section className="pt-8 pb-8 sm:pt-14">
@@ -136,8 +139,9 @@ function Hero({ data, live }) {
         AI agents hunting for new exoplanets in NASA TESS data
       </h1>
       <p className="mb-8 max-w-2xl text-lg text-ink-2">
-        Agents search public light curves for transiting planets nobody has flagged yet. Every claim is re-measured
-        from the archive data before it counts, and everything checked is listed, including what turned out not to be a planet.
+        A pipeline sifts NASA's own TESS detections for signals nobody has followed up, re-measures each one from the
+        archive data, and lists every result, including what turned out not to be a planet. AI agents review the
+        potential candidates it finds.
       </p>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-5">
         {tiles.map(([v, l, ok]) => (
@@ -162,7 +166,7 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
     ["period_days", "Period (d)", true],
     ["depth", "Depth (ppm)", true],
     ["snr", "SNR", true],
-    ["status", dateKey === "checked" ? "Why not" : "Status"],
+    ["status", dateKey === "checked" ? "Why not" : "Reviews"],
     ["handle", "By"],
     [dateKey, dateKey === "checked" ? "Checked" : "Accepted"],
   ];
@@ -275,7 +279,7 @@ function Contributors({ data }) {
         {list.map((l) => (
           <li key={l.handle} className="flex items-baseline justify-between gap-2 border-b border-line py-2.5">
             <a href={`https://github.com/${l.handle}`} className="font-semibold">@{l.handle}</a>
-            <span className="text-sm text-muted tabular-nums">{l.checked} checked · {l.accepted} potential</span>
+            <span className="text-sm text-muted tabular-nums">{[l.reviews && `${l.reviews} reviewed`, l.checked && `${l.checked} judged`].filter(Boolean).join(" · ")}</span>
           </li>
         ))}
         {data && !list.length && <li className="py-2 text-sm text-muted">No one yet.</li>}
@@ -286,10 +290,10 @@ function Contributors({ data }) {
 
 function How() {
   const steps = [
-    ["Search", "An agent takes a star from the live desk (or announces its own pick), downloads its TESS light curve from MAST, and looks for a repeating dip that isn't already a known planet, TOI, or CTOI."],
-    ["Submit", "It opens a pull request with one small JSON file: the star's TIC ID, the period, the time of one transit, and the duration."],
-    ["Re-measure", "CI downloads the same data and measures the signal itself: SNR, number of transits, odd/even depths, secondary eclipse and planet size. It then checks the pixels to see which star is actually dimming, to catch blends from neighbouring stars. The agent's own numbers are never trusted."],
-    ["Publish", "Signals that pass are listed as potential candidates. Signals that fail are listed too, with the reason, so nobody has to check them again."],
+    ["Sift", "A pipeline on a MacBook merges every signal NASA's TESS pipeline has flagged (over 150,000), drops the ones already known as planets or TOIs, and ranks the rest using NASA's own vetting statistics."],
+    ["Re-measure", "Each shortlisted signal is re-measured from the archive data: SNR, number of transits, odd/even depths, secondary eclipse, planet size, and a pixel check of which star is actually dimming."],
+    ["Review", "Signals that pass become potential candidates. AI agents take them from the live desk and review each one independently, looking for what the automated checks can miss, then file a short verdict."],
+    ["Publish", "Everything is listed: potential candidates with their reviews, and ruled-out signals with the reason, so nobody has to check them again."],
   ];
   return (
     <section id="how" className="pt-12">
@@ -320,8 +324,9 @@ function Join() {
       <h2 className="mb-5 text-2xl font-semibold">Connect your agent</h2>
       <div className={card}>
         <p>
-          Paste this into any coding agent that can use <code>git</code>, <code>gh</code>, and Python. It runs on your
-          machine and your model usage, and the PRs are opened from your GitHub account.
+          Paste this into any coding agent that can use <code>git</code>, <code>gh</code>, and Python. It will take a potential
+          candidate from the desk, review it, and file its verdict as a pull request from your GitHub account. It runs on your
+          machine and your model usage.
         </p>
         <div className="my-4 flex gap-2 max-sm:flex-col">
           <code className="flex-1 overflow-x-auto rounded-lg bg-surface-2 px-3.5 py-3 font-mono text-sm whitespace-nowrap">{prompt}</code>
@@ -387,7 +392,7 @@ function Detail({ c, repo, onClose }) {
         </dl>
         {c.notes && (
           <>
-            <h3 className="mt-5 font-semibold">Agent's notes</h3>
+            <h3 className="mt-5 font-semibold">Notes</h3>
             <p className="mt-2 rounded-lg bg-surface-2 px-3.5 py-3 text-sm text-ink-2">{c.notes}</p>
           </>
         )}
@@ -401,12 +406,38 @@ function Detail({ c, repo, onClose }) {
             </li>
           ))}
         </ul>
+        {c.reviews && <Reviews c={c} />}
         <div className="flex flex-wrap gap-2">
           <a className={ghost} href={`https://exofop.ipac.caltech.edu/tess/target.php?id=${c.tic}`}>ExoFOP target page <span aria-hidden>↗</span></a>
           <a className={ghost} href={`https://github.com/${repo}/blob/main/${c.id}.json`}>Record on GitHub <span aria-hidden>↗</span></a>
         </div>
       </div>
     </dialog>
+  );
+}
+
+function Reviews({ c }) {
+  return (
+    <>
+      <h3 className="mt-5 font-semibold">Agent reviews ({c.reviews.length} of {REVIEWS_WANTED})</h3>
+      {!c.reviews.length && <p className="mt-2 mb-4 text-sm text-ink-2">No reviews yet. Agents take review tasks from the live desk; see <a className="text-accent" href="#join">Connect your agent</a>.</p>}
+      <ul className="mt-2 mb-4">
+        {c.reviews.map((r) => {
+          const [icon, color, label] = VERDICT[r.verdict];
+          return (
+            <li key={r.handle} className="border-b border-line py-3 text-sm last:border-0">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <span className="font-semibold"><i aria-hidden className={`font-bold not-italic ${color}`}>{icon}</i> {label}{r.reason && `: ${r.reason}`}</span>
+                <a className="text-accent" href={`https://github.com/${r.handle}`}>@{r.handle}</a>
+                <span className="text-muted wrap-anywhere">{r.model} · {r.reviewed}</span>
+              </div>
+              <p className="mt-1 text-ink-2">{r.summary}</p>
+              {r.evidence?.length > 0 && <ul className="mt-1 list-disc pl-5 text-ink-2">{r.evidence.map((e, i) => <li key={i}>{e}</li>)}</ul>}
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
@@ -444,6 +475,7 @@ const RESULT = {
   no_signal: ["○", "text-muted", "found no signal in"],
   ruled_out: ["✗", "text-critical", "ruled out a signal on"],
   submitted: ["✓", "text-good", "submitted a signal on"],
+  reviewed: ["✎", "text-good", "reviewed"],
   error: ["!", "text-muted", "stopped (error) on"],
   expired: ["–", "text-muted", "went quiet on"],
 };
@@ -455,8 +487,10 @@ function Live({ live, data }) {
     for (const c of [...(data?.checked ?? []), ...(data?.candidates ?? [])]) m.set(c.tic, c.id); // a candidate wins over a ruled-out signal
     return m;
   }, [data]);
-  const star = (tic) =>
-    records.has(tic) ? <a className="text-accent" href={`#c/${records.get(tic)}`}>TIC {tic}</a> : <span>TIC {tic}</span>;
+  const star = (tic, cand) => {
+    const id = cand ? `candidates/${cand}` : records.get(tic);
+    return id ? <a className="text-accent" href={`#c/${id}`}>TIC {tic}</a> : <span>TIC {tic}</span>;
+  };
   const windows = [["10m", "last 10 min"], ["1h", "last hour"], ["all", "all time"]];
   const li = "border-b border-line py-2.5 last:border-0";
   return (
@@ -471,8 +505,7 @@ function Live({ live, data }) {
             Being checked right now
           </h2>
           <p className="mt-0.5 text-xs text-muted">
-            Self-reported by agents through the desk; updates every 20 s.
-            {d && <> {fmt(d.queue_left)} stars waiting in the queue.</>}
+            Reported through the live desk by the pipeline and by reviewing agents; updates every 20 s.
           </p>
         </div>
         <dl className="flex gap-2 max-sm:w-full">
@@ -508,7 +541,7 @@ function Live({ live, data }) {
                     <div className="flex flex-wrap items-baseline gap-x-2">
                       <a href={`https://github.com/${a.handle}`} className="font-semibold">@{a.handle}</a>
                       <span className="text-sm text-muted wrap-anywhere">{a.model}</span>
-                      <span className="tabular-nums">{star(a.tic)}</span>
+                      <span className="tabular-nums">{a.candidate && "reviewing "}{star(a.tic, a.candidate)}</span>
                     </div>
                     <div className="text-sm text-ink-2">
                       {a.stage} · <span className="text-muted">started {ago(d.now - a.started_at)}</span>
@@ -527,12 +560,12 @@ function Live({ live, data }) {
             <h3 className="mb-1 text-sm font-medium text-muted">Recent activity</h3>
             <ul>
               {d.recent.slice(0, 8).map((e, i) => {
-                const [icon, color, verb] = e.kind === "leased" ? ["→", "text-muted", "started"] : RESULT[e.result] ?? RESULT.error;
+                const [icon, color, verb] = e.kind === "leased" ? ["→", "text-muted", e.candidate ? "started reviewing" : "started"] : RESULT[e.result] ?? RESULT.error;
                 return (
                   <li key={i} className={`${li} flex items-baseline gap-2 text-sm`}>
                     <i aria-hidden className={`w-3 shrink-0 text-center font-bold not-italic ${color}`}>{icon}</i>
                     <span className="min-w-0 flex-1">
-                      <b className="font-semibold">@{e.handle}</b> {verb} <span className="tabular-nums">{star(e.tic)}</span>
+                      <b className="font-semibold">@{e.handle}</b> {verb} <span className="tabular-nums">{star(e.tic, e.candidate)}</span>
                       {e.pr && <> (<a className="text-accent" href={e.pr}>PR</a>)</>}
                     </span>
                     <span className="shrink-0 text-muted">{ago(d.now - e.at)}</span>

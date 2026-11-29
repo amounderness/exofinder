@@ -18,7 +18,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
 
@@ -192,7 +192,8 @@ def run(workers, publish_every, limit):
     print(f"{len(todo)} shortlisted signals to judge with {workers} workers", flush=True)
     last = time.time()
     with ThreadPoolExecutor(workers) as ex:
-        for i, line in enumerate(ex.map(judge, todo), 1):
+        for i, f in enumerate(as_completed([ex.submit(judge, r) for r in todo]), 1):
+            line = f.result()
             print(f"[{i}/{len(todo)}] {line}", flush=True)
             if time.time() - last > publish_every:
                 print(publish(), flush=True)

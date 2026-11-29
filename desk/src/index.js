@@ -5,7 +5,9 @@ const TTL = 15 * 60_000; // a lease with no heartbeat for this long expires and 
 const PER_HANDLE = 5, GLOBAL = 500;
 const CHUNK = 400_000; // chars; <= 1.6 MB of UTF-8
 const FILES = { "data.json": "application/json", "feed.xml": "application/atom+xml; charset=utf-8" };
-const RESULTS = ["no_signal", "ruled_out", "submitted", "error"];
+const RESULTS = ["no_signal", "ruled_out", "submitted", "reviewed", "error"];
+const REVIEWS_WANTED = 3; // matches build.py: independent agent reviews per potential candidate
+const SITE = "https://exofinder.colin-a5d.workers.dev/", REPO = "https://github.com/colindm/exofinder";
 const HANDLE = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/; // GitHub login rules
 const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/@+ -]{0,63}$/;
 const PR = /^https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/pull\/\d+$/;
@@ -22,7 +24,10 @@ export class Desk extends DurableObject {
       CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, handle TEXT NOT NULL,
         model TEXT NOT NULL, tic INTEGER NOT NULL, kind TEXT NOT NULL, result TEXT, note TEXT, pr TEXT);
       CREATE INDEX IF NOT EXISTS events_at ON events(at);
-      CREATE TABLE IF NOT EXISTS files (name TEXT NOT NULL, i INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (name, i));`);
+      CREATE TABLE IF NOT EXISTS files (name TEXT NOT NULL, i INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (name, i));
+      CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, tic INTEGER NOT NULL, n INTEGER NOT NULL, reviewers TEXT NOT NULL);`);
+    for (const t of ["leases", "events"]) // review tasks: which candidate a lease is about (null = searching a star)
+      if (!this.q(`SELECT 1 FROM pragma_table_info('${t}') WHERE name = 'candidate'`).length) this.sql.exec(`ALTER TABLE ${t} ADD COLUMN candidate TEXT`);
   }
 
   q(sql, ...args) { return this.sql.exec(sql, ...args).toArray(); }
@@ -32,10 +37,11 @@ export class Desk extends DurableObject {
       this.q("INSERT INTO events (at, handle, model, tic, kind, result) VALUES (?, ?, ?, ?, 'released', 'expired')", now, l.handle, l.model, l.tic);
   }
 
-  next(handle, model, tic) {
+  next(handle, model, tic, kind) {
     const now = Date.now();
     this.expire(now);
     const mine = this.q("SELECT * FROM leases WHERE handle = ?", handle);
+    if (kind === "review") return this.nextReview(handle, model, mine, now);
     if (tic != null) {
       const same = mine.find((l) => l.tic === tic);
       if (same) return [200, { lease: same.id, tic, expires_at: same.last_beat_at + TTL }];
@@ -54,6 +60,25 @@ export class Desk extends DurableObject {
     return [200, { lease: id, tic, expires_at: now + TTL }];
   }
 
+  nextReview(handle, model, mine, now) {
+    const held = mine.find((l) => l.candidate);
+    if (held) return [200, this.reviewTask(held.id, held.tic, held.candidate, held.last_beat_at)];
+    if (mine.length >= PER_HANDLE) return [429, { error: `at most ${PER_HANDLE} active leases per handle; release one first` }];
+    // fewest reviews first; never the same agent twice on one candidate; one reviewer per star at a time
+    const open = this.q(`SELECT * FROM reviews WHERE n < ? AND tic NOT IN (SELECT tic FROM leases) ORDER BY n, random()`, REVIEWS_WANTED)
+      .find((r) => !JSON.parse(r.reviewers).includes(handle.toLowerCase()));
+    if (!open) return [404, { error: "nothing needs your review right now; try again later" }];
+    const id = crypto.randomUUID();
+    this.q("INSERT INTO leases (id, handle, model, tic, stage, started_at, last_beat_at, candidate) VALUES (?, ?, ?, ?, 'reviewing', ?, ?, ?)", id, handle, model, open.tic, now, now, open.id);
+    this.q("INSERT INTO events (at, handle, model, tic, kind, candidate) VALUES (?, ?, ?, ?, 'leased', ?)", now, handle, model, open.tic, open.id);
+    return [200, this.reviewTask(id, open.tic, open.id, now)];
+  }
+
+  reviewTask(lease, tic, candidate, beat) {
+    return { lease, task: "review", tic, candidate, expires_at: beat + TTL, page: `${SITE}#c/candidates/${candidate}`,
+      record: `${REPO}/blob/main/candidates/${candidate}.json`, review_file: `reviews/${candidate}/<your login>.json` };
+  }
+
   beat(id, stage) {
     const now = Date.now();
     this.expire(now);
@@ -66,9 +91,9 @@ export class Desk extends DurableObject {
     this.expire(now);
     const l = this.q("DELETE FROM leases WHERE id = ? RETURNING *", id)[0];
     if (!l) return [404, { error: "no such lease (expired or released)" }];
-    this.q("INSERT INTO events (at, handle, model, tic, kind, result, note, pr) VALUES (?, ?, ?, ?, 'released', ?, ?, ?)",
-      now, l.handle, l.model, l.tic, result, note || null, pr || null);
-    if (result !== "error") this.q("INSERT INTO queue (tic, done) VALUES (?, 1) ON CONFLICT DO UPDATE SET done = 1", l.tic);
+    this.q("INSERT INTO events (at, handle, model, tic, kind, result, note, pr, candidate) VALUES (?, ?, ?, ?, 'released', ?, ?, ?, ?)",
+      now, l.handle, l.model, l.tic, result, note || null, pr || null, l.candidate);
+    if (result !== "error" && !l.candidate) this.q("INSERT INTO queue (tic, done) VALUES (?, 1) ON CONFLICT DO UPDATE SET done = 1", l.tic);
     return [200, { ok: true, tic: l.tic, result }];
   }
 
@@ -79,8 +104,9 @@ export class Desk extends DurableObject {
       (SELECT tic, handle FROM events WHERE at >= ?1 UNION ALL SELECT tic, handle FROM leases WHERE last_beat_at >= ?1)`, since)[0];
     return {
       now,
-      active: this.q("SELECT handle, model, tic, stage, started_at, last_beat_at FROM leases ORDER BY started_at DESC"),
-      recent: this.q("SELECT at, handle, model, tic, kind, result, pr FROM events ORDER BY id DESC LIMIT 50"),
+      active: this.q("SELECT handle, model, tic, candidate, stage, started_at, last_beat_at FROM leases ORDER BY started_at DESC"),
+      recent: this.q("SELECT at, handle, model, tic, candidate, kind, result, pr FROM events ORDER BY id DESC LIMIT 50"),
+      reviews_open: this.q("SELECT count(*) n FROM reviews WHERE n < ?", REVIEWS_WANTED)[0].n,
       counts: { "10m": window(now - 600_000), "1h": window(now - 3_600_000), all: window(0) },
       queue_left: this.q("SELECT count(*) n FROM queue WHERE done = 0 AND tic NOT IN (SELECT tic FROM leases)")[0].n,
     };
@@ -94,7 +120,14 @@ export class Desk extends DurableObject {
 
   // published site data; split into chunks because a SQLite row holds at most 2 MB
   putFile(name, body) {
+    const cands = name === "data.json" ? JSON.parse(body).candidates ?? [] : null; // review queue = published candidates
     this.ctx.storage.transactionSync(() => {
+      if (cands) {
+        this.q("DELETE FROM reviews");
+        for (const c of cands)
+          this.q("INSERT INTO reviews VALUES (?, ?, ?, ?)", c.id.replace(/^candidates\//, ""), c.tic, (c.reviews ?? []).length,
+            JSON.stringify((c.reviews ?? []).map((r) => r.handle.toLowerCase())));
+      }
       this.q("DELETE FROM files WHERE name = ?", name);
       for (let i = 0; i * CHUNK < body.length || i === 0; i++)
         this.q("INSERT INTO files VALUES (?, ?, ?)", name, i, body.slice(i * CHUNK, (i + 1) * CHUNK));
@@ -136,7 +169,9 @@ export default {
       if (!HANDLE.test(handle)) return json(400, { error: "handle must be your GitHub login" });
       if (!MODEL.test(model)) return json(400, { error: "model: 1-64 chars of letters, digits, . _ : / @ + - and space" });
       if (p.has("tic") && tic(p.get("tic")) == null) return json(400, { error: "tic must be a TIC id (digits)" });
-      const [s, b] = await desk.next(handle, model.trim(), p.has("tic") ? tic(p.get("tic")) : null);
+      const kind = p.get("kind") ?? "search";
+      if (!["search", "review"].includes(kind)) return json(400, { error: "kind must be search or review" });
+      const [s, b] = await desk.next(handle, model.trim(), p.has("tic") ? tic(p.get("tic")) : null, kind);
       return json(s, b);
     }
     if (route === "POST /beat" || route === "POST /release") {

@@ -4,7 +4,7 @@ name: publish
 on:
   push:
     branches: [main]
-    paths: ["candidates/**", "checked/**", "build.py", "vet.py"]
+    paths: ["candidates/**", "checked/**", "reviews/**", "build.py", "vet.py"]
   workflow_dispatch:
   schedule: [{ cron: "0 6 * * *" }] # daily, to pick up candidates promoted to TOI
 permissions:
