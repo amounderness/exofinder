@@ -1,0 +1,22 @@
+{
+  "tic": 458481461,
+  "period_days": 0.229863,
+  "t0_btjd": 1683.45,
+  "duration_hours": 1.083,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00458481461-02 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX TW Dra (EA/SD, catalogued period 2.80678 d)",
+      "period_days": 2.806777,
+      "eb": true
+    },
+    "ra": 233.46275,
+    "dec": 63.907141
+  }
+}

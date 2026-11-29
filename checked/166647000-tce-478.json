@@ -1,0 +1,22 @@
+{
+  "tic": 166647000,
+  "period_days": 0.477769,
+  "t0_btjd": 1899.36,
+  "duration_hours": 0.918,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00166647000-01 (run tess2019199201929-s0014-s0050), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX VW LMi (EW)",
+      "period_days": 0.477551419,
+      "eb": true
+    },
+    "ra": 165.716289,
+    "dec": 30.415201
+  }
+}

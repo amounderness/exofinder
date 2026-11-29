@@ -1,0 +1,22 @@
+{
+  "tic": 82408403,
+  "period_days": 0.391415,
+  "t0_btjd": 2693.1,
+  "duration_hours": 1.526,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00082408403-02 (run tess2019199201929-s0014-s0055), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX Gaia DR3 1339623874699967872 (E)",
+      "period_days": 1.17404,
+      "eb": true
+    },
+    "ra": 254.984826,
+    "dec": 37.170023
+  }
+}

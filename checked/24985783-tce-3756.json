@@ -1,0 +1,22 @@
+{
+  "tic": 24985783,
+  "period_days": 3.75609,
+  "t0_btjd": 3100.36,
+  "duration_hours": 7.31,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00024985783-01 (run tess2018206190142-s0001-s0096), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX CPD-48 8574 (EB)",
+      "period_days": 3.756045,
+      "eb": true
+    },
+    "ra": 248.520951,
+    "dec": -48.939587
+  }
+}
