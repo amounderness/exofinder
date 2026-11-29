@@ -30,6 +30,12 @@ MAX_FRACTION = 0.1
 # a significant secondary is fine only if a planet could make it: implied geometric albedo <= 1 (Kepler Robovetter's test)
 MAX_SECONDARY_SNR = 3.0  # held-out EBs TOI-4420/4116 sit at 3.1 with albedo 1.8/3.4; real planets in the tests stay < 1.3 (WASP-18 b: 42, albedo 0.37)
 MAX_ALBEDO = 1.0
+# eccentric orbits put the secondary anywhere (141428309: TCE was the secondary, the 12.6% primary sat at phase 0.507).
+# The search over all phases must beat both the transit's own detection floor and twice the strongest brightening
+# it finds (the red-noise extreme): real planets' best dips elsewhere reach 6.2 sigma with brightenings of 4.3-4.8
+SECONDARY_NOISE_FACTOR = 2.0
+# not used: a trapezoid V-shape test; on held-out it caught no EB the other checks missed and rejected WASP-145 A b
+# (grazing, b ~ 0.86, limb-darkened bottom). A limb-darkened model fit could replace it; test on a fresh sample first.
 # ponytail: depth is not corrected for blended light, so this under-flags diluted EBs; add TIC contamination ratio if they slip through
 MAX_RADIUS_EARTH = 2 * 11.21  # 2 Jupiter radii; the most inflated known hot Jupiters reach ~2.1
 HARMONICS = (1 / 3, 1 / 2, 1, 2, 3)
@@ -92,18 +98,49 @@ def measure(time, flux, period, t0, dur):
     depth, snr, _ = depth_snr(intr)
     odd, _, e_odd = depth_snr(intr & (epoch % 2 == 1))
     even, _, e_even = depth_snr(intr & (epoch % 2 == 0))
+    e_oe = np.hypot(e_odd, e_even)
     sec_depth, sec_snr, _ = depth_snr(sec)
-    ep, n = np.unique(epoch[intr], return_counts=True)
+    ep, inv, n = np.unique(epoch[intr], return_inverse=True, return_counts=True)
+    # the scatter of per-event depths also holds sector-to-sector systematics the binned noise misses
+    # (TOI-7904.01 4.6 -> 2.2 sigma; TOI-7513.01 = HD 106315 b has one 958 ppm event among ~300 ppm ones)
+    full = n >= per_dur / 2
+    d_ev, par = (base - np.bincount(inv, flux[intr]) / n)[full], ep[full] % 2
+    if len(d_ev) >= 3 and 0 < par.sum() < len(par):
+        resid = d_ev - np.where(par, d_ev[par == 1].mean(), d_ev[par == 0].mean())
+        e_oe = max(e_oe, np.sqrt(resid @ resid / (len(d_ev) - 2) * (1 / par.sum() + 1 / (len(par) - par.sum()))))
     return {
         "depth_ppm": round(depth * 1e6, 1),
         "snr": round(snr, 2),
-        "n_transits": int((n >= per_dur / 2).sum()),
-        "odd_even_sigma": round(abs(odd - even) / np.hypot(e_odd, e_even), 2) if np.isfinite(e_odd + e_even) else None,
+        "n_transits": int(full.sum()),
+        "odd_even_sigma": round(abs(odd - even) / e_oe, 2) if np.isfinite(e_oe) else None,
         "odd_even_frac": round(abs(odd - even) / depth, 3) if depth > 0 else None,
         "secondary_snr": round(sec_snr, 2),
         "secondary_depth_ppm": round(sec_depth * 1e6, 1),
         # a/Rs ~ P / (pi T) for a central transit, so reflected light can be at most depth * (pi T / P)^2
         "albedo": round(sec_depth / (depth * (np.pi * dur / period) ** 2), 2) if depth > 0 else None,
+    } | elsewhere(time, flux, period, t0, dur, base, sigma, per_dur, depth)
+
+
+def elsewhere(time, flux, period, t0, dur, base, sigma, per_dur, depth):
+    """Strongest dip at any phase at least a duration clear of the transit (an eccentric orbit's secondary)."""
+    phase = ((time - t0) / period) % 1
+    half = dur / period / 2
+    grid = np.arange(3 * half, 1 - 3 * half, half / 4)
+    if not grid.size or sigma == 0:
+        return {}
+    order = np.argsort(phase)
+    ph, cum = phase[order], np.concatenate([[0], np.cumsum(base - flux[order])])
+    lo, hi = np.searchsorted(ph, grid - half), np.searchsorted(ph, grid + half)
+    n = hi - lo
+    d = np.where(n > per_dur / 2, (cum[hi] - cum[lo]) / np.maximum(n, 1), 0)
+    snr = d / (sigma / np.sqrt(np.maximum(n, 1) / per_dur))
+    k = np.argmax(snr)
+    return {
+        "dip_phase": round(float(grid[k]), 3),
+        "dip_snr": round(float(snr[k]), 2),
+        "dip_depth_ppm": round(float(d[k]) * 1e6, 1),
+        "dip_noise_snr": round(float(-snr.min()), 2),  # strongest brightening: how far noise alone reaches
+        "dip_albedo": round(float(d[k] / (depth * (np.pi * dur / period) ** 2)), 2) if depth > 0 else None,
     }
 
 
@@ -137,6 +174,8 @@ def checks(m):
     oe, frac = m["odd_even_sigma"], m["odd_even_frac"]
     ag, rp = m.get("albedo"), m.get("rp_rearth")
     big_sec = m["secondary_snr"] >= MAX_SECONDARY_SNR and ag is not None and ag > MAX_ALBEDO
+    ds, da = m.get("dip_snr"), m.get("dip_albedo")
+    dip = ds is not None and ds >= max(MIN_SNR, SECONDARY_NOISE_FACTOR * m["dip_noise_snr"]) and da is not None and da > MAX_ALBEDO
     return [
         ("signal", m["snr"] >= MIN_SNR and m["depth_ppm"] > 0, f"SNR {m['snr']} (need >= {MIN_SNR}), depth {m['depth_ppm']} ppm"),
         ("transits", m["n_transits"] >= MIN_TRANSITS, f"{m['n_transits']} covered (need >= {MIN_TRANSITS})"),
@@ -155,7 +194,12 @@ def checks(m):
             rp is None or rp <= MAX_RADIUS_EARTH,
             f"{rp} Earth radii for a {m.get('rstar')} R_sun star (need <= {MAX_RADIUS_EARTH:.1f}, 2 R_Jup)" if rp else "stellar radius unknown, not checked",
         ),
-    ] + ([centroid_check(m["centroid"])] if "centroid" in m else [])
+    ] + ([(
+        "eccentric secondary",
+        not dip,
+        f"strongest dip elsewhere: phase {m['dip_phase']}, SNR {ds} (noise reaches {m['dip_noise_snr']}), {m['dip_depth_ppm']} ppm, "
+        f"implied albedo {da} (fails if SNR >= {MIN_SNR} and >= {SECONDARY_NOISE_FACTOR}x noise and albedo > {MAX_ALBEDO})",
+    )] if ds is not None else []) + ([centroid_check(m["centroid"])] if "centroid" in m else [])
 
 
 def centroid_check(c):
@@ -211,7 +255,7 @@ def load(tic, period, t0, dur):
 
 
 def star(tic):
-    """(radius in R_sun, TESS magnitude, (pmRA, pmDEC) in mas/yr, (ra, dec)) from TIC v8; missing values are None / 0."""
+    """(radius in R_sun, TESS magnitude, (pmRA, pmDEC) in mas/yr, (ra, dec), Gaia source id) from TIC v8; missing values are None / 0."""
     from astroquery.mast import Catalogs
 
     try:
@@ -220,7 +264,8 @@ def star(tic):
         raise Fault(f"TIC: {e}")
     val = lambda k: float(t[k][0]) if len(t) and np.isfinite(t[k][0]) else None
     pos = (val("ra"), val("dec")) if val("ra") is not None else None
-    return val("rad"), val("Tmag"), (val("pmRA") or 0.0, val("pmDEC") or 0.0), pos
+    source = str(t["GAIA"][0]) if len(t) and str(t["GAIA"][0]).isdigit() else None  # DR2 id; the same in DR3 for most stars
+    return val("rad"), val("Tmag"), (val("pmRA") or 0.0, val("pmDEC") or 0.0), pos, source
 
 
 def same_signal(p1, p2):
@@ -251,17 +296,44 @@ def tess_ebs():
     return out
 
 
+GAIA_ORBITS = ("tbosb1", "tbosb1c", "tbosb2", "tbosb2c", "tboes")  # Gaia DR3 orbits with an RV amplitude (I/357)
+# a planet can't orbit stably within ~1/3-3x a stellar companion's period (Holman & Wiegert 1999: S-type a < 0.46 a_bin,
+# P-type a > ~2 a_bin; transiting circumbinary planets sit at 5.6-10x), so such an orbit means the dips are the binary
+UNSTABLE_RATIO = (1 / 3, 3)
+# RV amplitude of 13 Jupiter masses around a 0.5 M_sun star at 1 yr, km/s (K ~ P^-1/3); EBs 265353588/141428309 have 21/16
+MAX_PLANET_K = 0.0284 * 13 * 0.5 ** (-2 / 3)
+
+
+@functools.lru_cache
+def gaia(source):
+    """(radius in R_sun or None, [(period, K1)] spectroscopic orbits) for a Gaia DR3 source id."""
+    rows = vizier(_source="I/355/gaiadr3", Source=source, _out="Source,RA_ICRS,DE_ICRS,NSS")
+    if not rows:
+        return None, []
+    r = rows[0]
+    par = [p for p in vizier(_source="I/355/paramp", _c=f"{r['RA_ICRS']} {r['DE_ICRS']}", _c__rs=1, _out="Source,Rad,Rad-Flame") if p["Source"] == source]
+    rad = next((float(v) for v in (par[0]["Rad-Flame"], par[0]["Rad"]) if v), None) if par else None
+    orbits = []
+    if int(r["NSS"] or 0) & 2:  # bit 2: a spectroscopic solution exists
+        for table in GAIA_ORBITS:
+            orbits += [(float(o["Per"]), float(o["K1"])) for o in vizier(_source=f"I/357/{table}", Source=source, _out="Per,K1") if o["Per"] and o["K1"]]
+    return rad, orbits
+
+
 EB_TYPE = re.compile(r"E[ABW]?($|[:/|+])")  # VSX eclipsing types; not EP (a planetary transit) or ELL (ellipsoidal)
 
 
-def known_eb(tic, ra, dec, period):
-    """(source, period) if this signal is a catalogued eclipsing binary, else None."""
+def known_eb(tic, ra, dec, period, source=None):
+    """(source, period) if this signal is a catalogued eclipsing binary or Gaia sees a stellar companion where a planet would be, else None."""
     for p in tess_ebs().get(tic, []):
         if same_signal(p, period):
             return "TESS EB catalog", p
     for r in vizier(_source="B/vsx/vsx", _c=f"{ra} {dec}", _c__rs=15, _out="Name,Type,Period"):  # 15": within a TESS pixel
         if EB_TYPE.match(r.get("Type", "")) and r.get("Period") and same_signal(float(r["Period"]), period):
             return f"VSX {r['Name']} ({r['Type']})", float(r["Period"])
+    for p, k in gaia(source)[1] if source else []:
+        if k > MAX_PLANET_K * (p / 365.25) ** (-1 / 3) and UNSTABLE_RATIO[0] < period / p < UNSTABLE_RATIO[1]:
+            return f"Gaia DR3 orbit with K1 {k:.1f} km/s (a star, not a planet; no stable planet orbit at this period)", p
     return None
 
 
@@ -302,9 +374,9 @@ def vet(sub, path=None):
     if hits:
         _, source, p = min(hits)
         return "REJECTED", [f"- known signal: {source} period {p} d"], {"failed": ["known"], "known": {"source": source, "period_days": p}}
-    rs, tmag, pm, pos = star(tic)
+    rs, tmag, pm, pos, source = star(tic)
     where = {"ra": round(pos[0], 6), "dec": round(pos[1], 6)} if pos else {}  # for the site's sky image
-    eb = pos and known_eb(tic, *pos, period)
+    eb = pos and known_eb(tic, *pos, period, source)
     if eb:
         return "REJECTED", [f"- known eclipsing binary: {eb[0]}, period {eb[1]} d"], {"failed": ["known"], "known": {"source": eb[0], "period_days": eb[1], "eb": True}} | where
     data = load(tic, period, t0, dur)
@@ -314,6 +386,8 @@ def vet(sub, path=None):
     m = measure(time, flux, period, t0, dur) | {"author": author, "sectors": sectors} | where
     m["fold"] = fold(time, flux, period, t0, dur)
     m["orbit"] = orbit(time, flux, period, t0)
+    if not rs and source:  # 120258315 (V0542 Lyr): no TIC radius, Gaia's 4.06 R_sun makes the companion 5.7 R_Jup
+        rs = gaia(source)[0]
     if rs and m["depth_ppm"] > 0:
         m |= {"rstar": round(rs, 2), "rp_rearth": round(np.sqrt(m["depth_ppm"] * 1e-6) * rs * 109.1, 1)}
     results = checks(m)

@@ -6,15 +6,16 @@ import numpy as np
 import vet
 
 
-def synthetic(depth=2000e-6, period=3.3, t0=1500.0, dur=0.1, odd_depth=None, secondary=0.0, seed=0):
+def synthetic(depth=2000e-6, period=3.3, t0=1500.0, dur=0.1, odd_depth=None, secondary=0.0, seed=0, sec_phase=0.5, v=False):
     rng = np.random.default_rng(seed)
     time = np.concatenate([np.arange(s, s + 27, 2 / 1440) for s in (1490, 1520, 1550)])
     flux = 1 + rng.normal(0, 1000e-6, time.size)
     phase = ((time - t0) / period + 0.5) % 1 - 0.5
     epoch = np.round((time - t0) / period).astype(int)
     intr = np.abs(phase) < dur / period / 2
-    flux[intr] -= np.where(epoch[intr] % 2 == 1, odd_depth if odd_depth is not None else depth, depth)
-    flux[np.abs(np.abs(phase) - 0.5) < dur / period / 2] -= secondary
+    prof = 1 - np.abs(phase[intr]) / (dur / period / 2) if v else 1
+    flux[intr] -= prof * np.where(epoch[intr] % 2 == 1, odd_depth if odd_depth is not None else depth, depth)
+    flux[np.abs((phase - sec_phase + 0.5) % 1 - 0.5) < dur / period / 2] -= secondary
     return time, flux
 
 
@@ -27,8 +28,6 @@ def offline():
     assert all(planet.values()), planet
     m = vet.measure(*synthetic(), 3.3, 1500.0, 0.1)
     assert abs(m["depth_ppm"] - 2000) < 100, m
-    o = {round(x, 3): y for x, y in vet.orbit(*synthetic(secondary=1000e-6), 3.3, 1500.0)}
-    assert o[min(o, key=abs)] < -1500 and o[min(o, key=lambda x: abs(x - 0.5))] < -500, o  # transit at 0, secondary at 0.5
     f = vet.fold(*synthetic(), 3.3, 1500.0, 0.1)
     assert len(f) == 60 and min(y for _, y in f) < -1500 and abs(f[0][1]) < 300, f  # dip in the middle, flat edges
     assert not verdict(*synthetic(), period=3.7)["signal"]  # wrong period folds noise
@@ -36,6 +35,8 @@ def offline():
     assert not verdict(*synthetic(odd_depth=1000e-6))["odd/even"]  # EB at twice the period
     assert not verdict(*synthetic(secondary=1000e-6))["secondary"]  # EB secondary eclipse: implied albedo >> 1
     assert verdict(*synthetic(secondary=10e-6))["secondary"]  # faint secondary a planet could make
+    assert not verdict(*synthetic(secondary=1000e-6, sec_phase=0.38))["eccentric secondary"]  # eccentric EB
+    assert verdict(*synthetic(secondary=10e-6, sec_phase=0.38))["eccentric secondary"]
     big = vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"rp_rearth": 30.0, "rstar": 2.0}
     assert not {n: ok for n, ok, _ in vet.checks(big)}["radius"]  # too big to be a planet
     cen = lambda c: {n: ok for n, ok, _ in vet.checks(vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"centroid": c})}["centroid"]
@@ -64,6 +65,9 @@ PLANETS = {
     "TOI-270 c": (259377017, 5.66048, 1389.5033, 1.5),
     "TOI-270 d": (259377017, 11.3797, 1389.6741, 2.0),
     "TOI-480 b": (317548889, 6.86595824422574, 1469.562003, 3.45576104475193),  # saturated star: centroid test must skip, not fail
+    # once falsely failed odd/even: few or scattered events, so per-event depth scatter is the honest error (ephemerides BLS-refined)
+    "TOI-7904.01": (26584326, 4.959402123, 3316.687715, 1.796558786782788),
+    "HD 106315 b": (56815340, 9.584552067, 2554.238470, 3.139282684311792),
 }
 EBS = {  # TOIs dispositioned as eclipsing binaries (TFOPWG: FP)
     "TOI-147": (220435095, 3.42310017313899, 3185.36556, 2.43775826059659),
@@ -74,11 +78,16 @@ EBS = {  # TOIs dispositioned as eclipsing binaries (TFOPWG: FP)
     "TOI-4420": (362709886, 4.725931727302696, 2363.151122, 2.7740362017715796),
     "TOI-4116": (198616607, 3.6311361860080797, 2718.858498, 2.9208050112642714),
     "TOI-854": (160222069, 5.8508237320200465, 2089.0623, 3.445882560150305),  # blend: only the centroid test catches it
+    # pipeline candidates that agent reviews showed to be EBs
+    "141428309-tce-54525": (141428309, 54.5247, 2040.82, 8.236),  # TCE is the secondary; primary at phase 0.507
+    "120258315-tce-2912": (120258315, 2.91154, 1685.35, 4.501),  # V0542 Lyr: 5.7 R_Jup with Gaia's radius (no TIC radius)
 }
 CATALOGUED_EBS = {  # pipeline candidates that agent reviews showed to be listed EBs; the catalog cross-match must reject them
     "371165722-tce-2250": (371165722, 2.25029),
     "132022468-tce-1859": (132022468, 1.85921),
     "265353588-tce-2227": (265353588, 2.22696),
+    "141428309-tce-54525": (141428309, 54.5247),  # Gaia DR3 SB1 orbit, K1 16.4 km/s
+    "120258315-tce-2912": (120258315, 2.91154),  # V0542 Lyr at twice the period
 }
 
 
@@ -86,8 +95,9 @@ def online():
     sub = lambda tic, p, t0, d: {"tic": tic, "period_days": p, "t0_btjd": t0, "duration_hours": d}
     verdict, lines, _ = vet.vet(sub(*PLANETS["WASP-18 b"]))
     assert verdict == "REJECTED" and "known signal" in lines[0], lines
-    real, real_eb = vet.known_periods, vet.known_eb
+    real, real_eb, real_acc = vet.known_periods, vet.known_eb, vet.accepted
     vet.known_periods, vet.known_eb = (lambda: {}), (lambda *a: None)  # pretend nobody has found or catalogued any of these
+    vet.accepted = lambda skip=None: []  # some are in candidates/ themselves
     try:
         for name, args in PLANETS.items():
             verdict, lines, _ = vet.vet(sub(*args))
@@ -96,12 +106,12 @@ def online():
         for name, args in EBS.items():
             verdict, lines, _ = vet.vet(sub(*args))
             print(name, verdict, [l for l in lines if "FAIL" in l])
-            assert verdict == "REJECTED", (name, lines)
+            assert verdict == "REJECTED" and any("FAIL" in l for l in lines), (name, lines)
     finally:
-        vet.known_periods, vet.known_eb = real, real_eb
+        vet.known_periods, vet.known_eb, vet.accepted = real, real_eb, real_acc
     for name, (tic, p) in CATALOGUED_EBS.items():
-        _, _, _, pos = vet.star(tic)
-        eb = vet.known_eb(tic, *pos, p)
+        _, _, _, pos, source = vet.star(tic)
+        eb = vet.known_eb(tic, *pos, p, source)
         print(name, "catalogued EB:", eb)
         assert eb, name
     print("online ok")
