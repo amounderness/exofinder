@@ -1,0 +1,23 @@
+{
+  "tic": 40518041,
+  "period_days": 212.311,
+  "t0_btjd": 1490.83,
+  "duration_hours": 4.09,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00040518041-05 (run tess2018206190142-s0001-s0065), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX LMC V1338 (EA+SDOR, catalogued period 74.57 d)",
+      "period_days": 74.57,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 77.594956,
+    "dec": -68.773283
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "tic": 434893323,
+  "period_days": 5.72575,
+  "t0_btjd": 1768.9,
+  "duration_hours": 5.523,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00434893323-02 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX CW Cep (EA/DM, catalogued period 2.72914 d)",
+      "period_days": 2.72914,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 346.009236,
+    "dec": 63.396868
+  }
+}
