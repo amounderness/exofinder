@@ -1,0 +1,23 @@
+{
+  "tic": 114886941,
+  "period_days": 0.522271,
+  "t0_btjd": 2036.29,
+  "duration_hours": 1.687,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00114886941-01 (run tess2020187183116-s0027-s0027), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX UU Mic (RRAB, 110\" away)",
+      "period_days": 0.5223108,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 310.274109,
+    "dec": -39.165345
+  }
+}
