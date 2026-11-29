@@ -1,0 +1,22 @@
+{
+  "tic": 273375517,
+  "period_days": 0.714006,
+  "t0_btjd": 3313.33,
+  "duration_hours": 0.954,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00273375517-01 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX KID 10551346 (EA)",
+      "period_days": 1.427965,
+      "eb": true
+    },
+    "ra": 297.619099,
+    "dec": 47.767914
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "tic": 25281076,
+  "period_days": 8.23729,
+  "t0_btjd": 1543.54,
+  "duration_hours": 12.772,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00025281076-01 (run tess2019059170935-s0009-s0009), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX KELT KS22C007311 (EA, catalogued period 16.641 d)",
+      "period_days": 16.641,
+      "eb": true
+    },
+    "ra": 143.824474,
+    "dec": -30.914044
+  }
+}

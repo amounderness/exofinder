@@ -1,0 +1,22 @@
+{
+  "tic": 184692429,
+  "period_days": 2.82872,
+  "t0_btjd": 2884.36,
+  "duration_hours": 5.673,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00184692429-02 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX KELT KC02C20889 (EA)",
+      "period_days": 5.6576636,
+      "eb": true
+    },
+    "ra": 32.946011,
+    "dec": 36.161116
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "tic": 63692507,
+  "period_days": 7.78087,
+  "t0_btjd": 2889.9,
+  "duration_hours": 7.897,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00063692507-03 (run tess2022302194443-s0058-s0058), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX WISEA J021422.71+345421.6 (EA, catalogued period 8.26292 d)",
+      "period_days": 8.26292,
+      "eb": true
+    },
+    "ra": 33.594595,
+    "dec": 34.90626
+  }
+}

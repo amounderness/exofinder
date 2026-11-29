@@ -1,0 +1,22 @@
+{
+  "tic": 310170498,
+  "period_days": 0.214857,
+  "t0_btjd": 1928.24,
+  "duration_hours": 0.572,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00310170498-02 (run tess2019199201929-s0014-s0026), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V1023 Her (EW, catalogued period 0.322234 d)",
+      "period_days": 0.3222336,
+      "eb": true
+    },
+    "ra": 239.60528,
+    "dec": 49.4475
+  }
+}

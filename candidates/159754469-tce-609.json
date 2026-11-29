@@ -21,6 +21,8 @@
     "dip_depth_ppm": 5310.8,
     "dip_noise_snr": 19.35,
     "dip_albedo": 1.01,
+    "mod_2p_ppm": 1216.0,
+    "mod_2p_noise_ppm": 133056.7,
     "author": "SPOC",
     "sectors": [
       102,
@@ -1072,6 +1074,8 @@
         -7266
       ]
     ],
+    "ruwe": 1.127,
+    "ipd_multi_peak": 0.0,
     "rstar": 0.53,
     "rp_rearth": 8.5,
     "centroid": {
@@ -1106,6 +1110,11 @@
       "name": "radius",
       "ok": true,
       "detail": "8.5 Earth radii for a 0.53 R_sun star (need <= 22.4, 2 R_Jup)"
+    },
+    {
+      "name": "orbit at 2P",
+      "ok": true,
+      "detail": "out-of-transit flux varies by 1216.0 ppm at twice the period, 133056.7 at control periods (fails if > 2.0x): an EB with a 2P orbit?"
     },
     {
       "name": "eccentric secondary",
