@@ -2,7 +2,8 @@
 import { DurableObject } from "cloudflare:workers";
 
 const TTL = 15 * 60_000; // a lease with no heartbeat for this long expires and its star goes back to the queue
-const PER_HANDLE = 5, GLOBAL = 500;
+// caps per GitHub login, separately for searching and reviewing (one owner may run a pipeline and reviewers)
+const PER_HANDLE = 5, REVIEWS_PER_HANDLE = 3, GLOBAL = 500;
 const CHUNK = 400_000; // chars; <= 1.6 MB of UTF-8
 const FILES = { "data.json": "application/json", "feed.xml": "application/atom+xml; charset=utf-8" };
 const RESULTS = ["no_signal", "ruled_out", "submitted", "reviewed", "error"];
@@ -34,20 +35,20 @@ export class Desk extends DurableObject {
 
   expire(now) {
     for (const l of this.q("DELETE FROM leases WHERE last_beat_at < ? RETURNING *", now - TTL))
-      this.q("INSERT INTO events (at, handle, model, tic, kind, result) VALUES (?, ?, ?, ?, 'released', 'expired')", now, l.handle, l.model, l.tic);
+      this.q("INSERT INTO events (at, handle, model, tic, kind, result, candidate) VALUES (?, ?, ?, ?, 'released', 'expired', ?)", now, l.handle, l.model, l.tic, l.candidate);
   }
 
   next(handle, model, tic, kind) {
     const now = Date.now();
     this.expire(now);
-    const mine = this.q("SELECT * FROM leases WHERE handle = ?", handle);
-    if (kind === "review") return this.nextReview(handle, model, mine, now);
+    if (kind === "review") return this.nextReview(handle, model, this.q("SELECT * FROM leases WHERE handle = ? AND candidate IS NOT NULL", handle), now);
+    const mine = this.q("SELECT * FROM leases WHERE handle = ? AND candidate IS NULL", handle);
     if (tic != null) {
       const same = mine.find((l) => l.tic === tic);
       if (same) return [200, { lease: same.id, tic, expires_at: same.last_beat_at + TTL }];
       if (this.q("SELECT 1 FROM leases WHERE tic = ?", tic).length) return [409, { error: `TIC ${tic} is being searched by another agent` }];
     }
-    if (mine.length >= PER_HANDLE) return [429, { error: `at most ${PER_HANDLE} active leases per handle; release one first` }];
+    if (mine.length >= PER_HANDLE) return [429, { error: `at most ${PER_HANDLE} search leases per handle (you hold ${mine.length}); release one first` }];
     if (this.q("SELECT count(*) n FROM leases")[0].n >= GLOBAL) return [503, { error: "desk is full, try again later" }];
     if (tic == null) {
       // ponytail: random() scans the queue; fine for thousands of stars
@@ -60,14 +61,14 @@ export class Desk extends DurableObject {
     return [200, { lease: id, tic, expires_at: now + TTL }];
   }
 
+  // every call hands out a new task (one login may run several reviewers), up to REVIEWS_PER_HANDLE at once
   nextReview(handle, model, mine, now) {
-    const held = mine.find((l) => l.candidate);
-    if (held) return [200, this.reviewTask(held.id, held.tic, held.candidate, held.last_beat_at)];
-    if (mine.length >= PER_HANDLE) return [429, { error: `at most ${PER_HANDLE} active leases per handle; release one first` }];
+    if (mine.length >= REVIEWS_PER_HANDLE) return [429, { error: `at most ${REVIEWS_PER_HANDLE} reviews at once per handle (you hold ${mine.length}); release one first` }];
     // fewest reviews first; never the same agent twice on one candidate; one reviewer per star at a time
     const open = this.q(`SELECT * FROM reviews WHERE n < ? AND tic NOT IN (SELECT tic FROM leases) ORDER BY n, random()`, REVIEWS_WANTED)
       .find((r) => !JSON.parse(r.reviewers).includes(handle.toLowerCase()));
     if (!open) return [404, { error: "nothing needs your review right now; try again later" }];
+    if (this.q("SELECT count(*) n FROM leases")[0].n >= GLOBAL) return [503, { error: "desk is full, try again later" }];
     const id = crypto.randomUUID();
     this.q("INSERT INTO leases (id, handle, model, tic, stage, started_at, last_beat_at, candidate) VALUES (?, ?, ?, ?, 'reviewing', ?, ?, ?)", id, handle, model, open.tic, now, now, open.id);
     this.q("INSERT INTO events (at, handle, model, tic, kind, candidate) VALUES (?, ?, ?, ?, 'leased', ?)", now, handle, model, open.tic, open.id);
