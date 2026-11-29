@@ -16,12 +16,19 @@
     "secondary_snr": -0.48,
     "secondary_depth_ppm": -6.3,
     "albedo": -13.39,
+    "dip_phase": 0.993,
+    "dip_snr": 6.25,
+    "dip_depth_ppm": 82.4,
+    "dip_noise_snr": 4.53,
+    "dip_albedo": 174.23,
     "author": "SPOC",
     "sectors": [
       56,
       57,
       84
     ],
+    "ra": 329.323645,
+    "dec": 61.29525,
     "fold": [
       [
         -3.99,
@@ -264,12 +271,6 @@
         15
       ]
     ],
-    "centroid": {
-      "skipped": "saturated star (Tmag 6.9)"
-    },
-    "failed": [],
-    "ra": 329.323645,
-    "dec": 61.29525,
     "orbit": [
       [
         -0.2475,
@@ -1071,7 +1072,11 @@
         0.7475,
         1
       ]
-    ]
+    ],
+    "centroid": {
+      "skipped": "saturated star (Tmag 6.9)"
+    },
+    "failed": []
   },
   "checks": [
     {
@@ -1098,6 +1103,11 @@
       "name": "radius",
       "ok": true,
       "detail": "stellar radius unknown, not checked"
+    },
+    {
+      "name": "eccentric secondary",
+      "ok": true,
+      "detail": "strongest dip elsewhere: phase 0.993, SNR 6.25 (noise reaches 4.53), 82.4 ppm, implied albedo 174.23 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
     },
     {
       "name": "centroid",

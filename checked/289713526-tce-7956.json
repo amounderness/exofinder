@@ -1,0 +1,22 @@
+{
+  "tic": 289713526,
+  "period_days": 7.95611,
+  "t0_btjd": 3187.79,
+  "duration_hours": 2.385,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00289713526-01 (run tess2023237202031-s0069-s0069), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "Gaia DR3 orbit with K1 86.3 km/s (a star, not a planet; no stable planet orbit at this period)",
+      "period_days": 16.7132506888586,
+      "eb": true
+    },
+    "ra": 3.704187,
+    "dec": -17.676716
+  }
+}

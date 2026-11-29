@@ -1,0 +1,22 @@
+{
+  "tic": 25894020,
+  "period_days": 0.353244,
+  "t0_btjd": 3208.65,
+  "duration_hours": 1.469,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00025894020-01 (run tess2018235142541-s0002-s0072), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX HAT 259-0001941 (EB)",
+      "period_days": 0.17661567,
+      "eb": true
+    },
+    "ra": 50.721108,
+    "dec": 19.228156
+  }
+}

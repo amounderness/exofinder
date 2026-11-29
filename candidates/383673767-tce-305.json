@@ -16,6 +16,11 @@
     "secondary_snr": -39.34,
     "secondary_depth_ppm": -219.9,
     "albedo": -5.6,
+    "dip_phase": 0.324,
+    "dip_snr": 38.72,
+    "dip_depth_ppm": 216.5,
+    "dip_noise_snr": 39.99,
+    "dip_albedo": 5.51,
     "author": "SPOC",
     "sectors": [
       14,
@@ -57,6 +62,8 @@
       85,
       86
     ],
+    "ra": 279.078636,
+    "dec": 62.152668,
     "fold": [
       [
         -1.474,
@@ -299,16 +306,6 @@
         141
       ]
     ],
-    "rstar": 2.82,
-    "rp_rearth": 4.5,
-    "centroid": {
-      "offset_arcsec": 5.0,
-      "offset_sigma": 1.0,
-      "sectors": 4
-    },
-    "failed": [],
-    "ra": 279.078636,
-    "dec": 62.152668,
     "orbit": [
       [
         -0.2475,
@@ -1110,7 +1107,15 @@
         0.7475,
         24
       ]
-    ]
+    ],
+    "rstar": 2.82,
+    "rp_rearth": 4.5,
+    "centroid": {
+      "offset_arcsec": 5.0,
+      "offset_sigma": 1.0,
+      "sectors": 4
+    },
+    "failed": []
   },
   "checks": [
     {
@@ -1137,6 +1142,11 @@
       "name": "radius",
       "ok": true,
       "detail": "4.5 Earth radii for a 2.82 R_sun star (need <= 22.4, 2 R_Jup)"
+    },
+    {
+      "name": "eccentric secondary",
+      "ok": true,
+      "detail": "strongest dip elsewhere: phase 0.324, SNR 38.72 (noise reaches 39.99), 216.5 ppm, implied albedo 5.51 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
     },
     {
       "name": "centroid",

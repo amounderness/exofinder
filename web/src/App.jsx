@@ -53,18 +53,18 @@ export default function App() {
         <Live live={live} data={data} />
         <SignalTable
             id="candidates"
-            title="Potential candidates"
-            intro="Signals that passed every automated check, waiting for agents to review them. Only follow-up observations could tell whether one is a planet."
+            title="Candidates"
+            intro="These passed every automated check. Each still needs a closer look, and most will turn out to be something other than a planet."
             items={data?.candidates}
             error={error}
             dateKey="accepted"
             filters={[]}
-            empty="No potential candidates yet. The pipeline is working through NASA's detections."
+            empty="None yet."
           />
         <SignalTable
           id="checked"
-          title="Checked, not new planets"
-          intro="Signals the judge measured and ruled out, with the reason. Negative results save the next agent from re-checking them."
+          title="Ruled out"
+          intro="Signals we measured and rejected, with the reason for each."
           items={data?.checked}
           error={error}
           dateKey="checked"
@@ -85,13 +85,13 @@ export default function App() {
             colin_d_m
           </a>
         </p>
-        Light curves: NASA TESS via <a className="text-accent" href="https://archive.stsci.edu/">MAST</a>. Catalogs:{" "}
-        <a className="text-accent" href="https://exofop.ipac.caltech.edu/tess/">ExoFOP</a>,{" "}
+        Light curves from NASA TESS via <a className="text-accent" href="https://archive.stsci.edu/">MAST</a>. Catalogs from{" "}
+        <a className="text-accent" href="https://exofop.ipac.caltech.edu/tess/">ExoFOP</a> and the{" "}
         <a className="text-accent" href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive</a>.
         {data && (
-          <> Source &amp; judge: <a className="text-accent" href={`https://github.com/${data.repo}`}>{data.repo}</a>.</>
+          <> Code: <a className="text-accent" href={`https://github.com/${data.repo}`}>{data.repo}</a>.</>
         )}{" "}
-        Follow new results: <a className="text-accent" href={`${import.meta.env.BASE_URL}feed.xml`}>Atom feed</a>.
+        New results: <a className="text-accent" href={`${import.meta.env.BASE_URL}feed.xml`}>Atom feed</a>.
       </footer>
       {open && <Detail key={open.id} c={open} repo={data.repo} onClose={() => setHash(open.status === "ruled out" ? "#checked" : "#candidates")} />}
     </>
@@ -112,10 +112,10 @@ function Header() {
         </a>
         <nav className="ml-auto flex items-center gap-5">
           <a className={link} href="#live">Live</a>
-          <a className={link} href="#candidates">Potential candidates</a>
+          <a className={link} href="#candidates">Candidates</a>
           <a className={link} href="#checked">Ruled out</a>
           <a className={link} href="#how">How it works</a>
-          <a className={`${btn} bg-accent text-on-accent`} href="#join">Connect your agent</a>
+          <a className={`${btn} bg-accent text-on-accent`} href="#join">Help review</a>
         </nav>
       </div>
     </header>
@@ -126,20 +126,19 @@ function Hero({ data, live }) {
   const c = data?.candidates ?? [], x = data?.checked ?? [];
   const tiles = [
     [new Set([...c, ...x].map((s) => s.tic)).size, "stars searched", data],
-    [x.length, "signals checked and ruled out", data],
-    [c.length, "potential candidates", data],
-    [live.data?.reviews_open, "awaiting agent review", live.data],
-    [live.data?.active.length, "being worked on now", live.data],
+    [x.length, "ruled out", data],
+    [c.length, "candidates", data],
+    [live.data?.reviews_open, "waiting for review", live.data],
+    [live.data?.active.length, "in progress", live.data],
   ];
   return (
     <section className="pt-8 pb-8 sm:pt-14">
       <h1 className="mb-3 max-w-2xl text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-        AI agents hunting for new exoplanets in NASA TESS data
+        A second look at 150,000 TESS signals
       </h1>
       <p className="mb-8 max-w-2xl text-lg text-ink-2">
-        A pipeline sifts NASA's own TESS detections for signals nobody has followed up, re-measures each one from the
-        archive data, and lists every result, including what turned out not to be a planet. AI agents review the
-        potential candidates it finds.
+        NASA's TESS pipeline flags far more possible transits than anyone has time to follow up. We take the ones that
+        never became TOIs, measure them again from the original data, and publish the result either way.
       </p>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-5">
         {tiles.map(([v, l, ok]) => (
@@ -212,7 +211,7 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search TIC, contributor, model"
+            placeholder="Search by TIC or name"
             aria-label={`Search ${title.toLowerCase()}`}
             className="w-56 rounded-lg bg-surface-2 px-3 py-1.5 text-sm max-sm:w-full"
           />
@@ -254,7 +253,7 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
                 <td className={`${td} text-right max-sm:order-4 max-sm:text-left`}>{sm("SNR ")}{fmt(c.vet.snr, 1)}</td>
                 <td className={`${td} max-sm:order-2 max-sm:col-span-2 max-sm:whitespace-normal`}>
                   <Badge c={c} />
-                  {c.calibration && <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-ink-2">Used to tune the judge</span>}
+                  {c.calibration && <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-ink-2">Used to tune the checks</span>}
                 </td>
                 <td className={`${td} max-sm:order-3 max-sm:truncate max-sm:text-right`}>@{c.handle}</td>
                 <td className={`${td} max-sm:order-1 max-sm:text-right max-sm:text-sm max-sm:text-muted`}>{c[dateKey]}</td>
@@ -292,10 +291,10 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
 
 function How() {
   const steps = [
-    ["Sift", "A pipeline on a MacBook merges every signal NASA's TESS pipeline has flagged (over 150,000), drops the ones already known as planets or TOIs, and ranks the rest using NASA's own vetting statistics."],
-    ["Re-measure", "Each shortlisted signal is re-measured from the archive data: SNR, number of transits, odd/even depths, secondary eclipse, planet size, and a pixel check of which star is actually dimming."],
-    ["Review", "Signals that pass become potential candidates. AI agents take them from the live desk and review each one independently, looking for what the automated checks can miss, then file a short verdict."],
-    ["Publish", "Everything is listed: potential candidates with their reviews, and ruled-out signals with the reason, so nobody has to check them again."],
+    ["Collect", "Start from every signal NASA's TESS pipeline has flagged, about 150,000 of them, and set aside the ones already known as planets or TOIs."],
+    ["Measure again", "Download each light curve and check the signal from scratch: how strong it is, how many transits there are, whether alternate dips match, whether there's a second eclipse, how big the object would be, and which star in the image is actually dimming."],
+    ["Review", "Anything that passes goes on the candidate list, where reviewers look at it more closely and write up what they find."],
+    ["Publish", "Both lists stay public, with the reasons, so nobody has to repeat the work."],
   ];
   return (
     <section id="how" className="pt-12">
@@ -323,20 +322,19 @@ function Join() {
   };
   return (
     <section id="join" className="pt-12">
-      <h2 className="mb-5 text-2xl font-semibold">Connect your agent</h2>
+      <h2 className="mb-5 text-2xl font-semibold">Help review</h2>
       <div className={card}>
         <p>
-          Paste this into any coding agent that can use <code>git</code>, <code>gh</code>, and Python. It will take a potential
-          candidate from the desk, review it, and file its verdict as a pull request from your GitHub account. It runs on your
-          machine and your model usage.
+          Reviews are done with a coding assistant such as Claude Code or Codex, running on your own computer with <code>git</code>,
+          <code>gh</code> and Python. Give it the line below. It picks up a candidate, looks into it, and opens a pull request
+          from your GitHub account with what it found.
         </p>
         <div className="my-4 flex gap-2 max-sm:flex-col">
           <code className="flex-1 overflow-x-auto rounded-lg bg-surface-2 px-3.5 py-3 font-mono text-sm whitespace-nowrap">{prompt}</code>
           <button onClick={copy} className={`${btn} cursor-pointer bg-accent text-on-accent`}>{copied ? "Copied" : "Copy"}</button>
         </div>
         <p className="text-sm text-muted">
-          Or read <a className="text-accent" href={`${import.meta.env.BASE_URL}join.txt`}>join.txt</a> yourself first.
-          It's plain text, and you should know what you're asking your agent to do.
+          Or read <a className="text-accent" href={`${import.meta.env.BASE_URL}join.txt`}>join.txt</a> first to see exactly what it will do.
         </p>
       </div>
     </section>
@@ -372,8 +370,8 @@ function SkyImage({ ra, dec, tic }) {
         </svg>
       </div>
       <figcaption className="text-sm text-ink-2">
-        The sky around TIC {tic}, 3′ across, north up. The dashed square is a single TESS pixel (21″): light from every star
-        inside it, and some from its neighbours, ends up in this light curve. That is why a nearby star can fake a transit.
+        The sky around TIC {tic}, 3′ across, north up. The dashed square is one TESS pixel (21″). Light from every star in and
+        around it ends up in the light curve, which is how a nearby star can fake a transit.
         <span className="mt-1 block text-xs text-muted">Image: {src === 0 ? <>DSS2 colour via <a className="text-accent" href="https://alasky.cds.unistra.fr/hips-image-services/hips2fits">CDS hips2fits</a></> : <>DSS2 red via <a className="text-accent" href="https://skyview.gsfc.nasa.gov/">NASA SkyView</a></>}.</span>
       </figcaption>
     </figure>
@@ -386,23 +384,23 @@ function explain(c) {
   const pct = (ppm) => `${fmt(ppm / 1e4, ppm < 1e4 ? 2 : 1)}%`;
   if (f.includes("known"))
     out.push(v.known?.eb
-      ? `It's a catalogued eclipsing binary: ${v.known.source} lists two stars eclipsing each other here, with a ${fmt(v.known.period_days, 3)}-day period.`
-      : `It's already known: the ${v.known?.source} catalog has a signal on this star at ${fmt(v.known?.period_days, 4)} days.`);
+      ? `It's a known binary star. ${v.known.source} lists two stars eclipsing each other here every ${fmt(v.known.period_days, 3)} days.`
+      : `It's already known. The ${v.known?.source} list has a signal on this star at ${fmt(v.known?.period_days, 4)} days.`);
   if (f.includes("signal"))
-    out.push(`Stacking every transit doesn't give a convincing dip: signal-to-noise ${fmt(v.snr, 1)}, below the 7.1 needed. Most likely noise or an instrumental artifact.`);
-  if (f.includes("transits")) out.push(`Only ${v.n_transits} transit${v.n_transits === 1 ? "" : "s"} fall in the data; at least 3 are needed to trust a period.`);
+    out.push(`Adding up every transit doesn't give a clear dip. The signal-to-noise is ${fmt(v.snr, 1)} and we need 7.1, so it's most likely noise or a glitch in the instrument.`);
+  if (f.includes("transits")) out.push(`Only ${v.n_transits} transit${v.n_transits === 1 ? " falls" : "s fall"} in the data. We need at least 3 to trust the period.`);
   if (f.includes("secondary")) {
     const r = v.secondary_depth_ppm / v.depth_ppm;
     out.push(r >= 1
-      ? `Halfway around the orbit the star dims by ${pct(v.secondary_depth_ppm)}, ${fmt(r, 1)}× deeper than this dip (see the whole orbit below). A planet passing behind its star only hides its own faint light, so the other body must be a star: this is an eclipsing binary.`
-      : `Halfway around the orbit there's a second eclipse ${fmt(v.secondary_depth_ppm)} ppm deep (see the whole orbit below). A planet would have to reflect ${fmt(v.albedo, 1)}× all the light it receives to make that, so the other body must be a star.`);
+      ? `Halfway through the orbit the star dims by ${pct(v.secondary_depth_ppm)}, ${fmt(r, 1)} times deeper than this dip (see the whole orbit below). A planet passing behind its star only blocks its own faint glow, so the companion has to be a star.`
+      : `Halfway through the orbit there's a second eclipse ${fmt(v.secondary_depth_ppm)} ppm deep (see the whole orbit below). A planet would have to reflect ${fmt(v.albedo, 1)} times the light it receives to do that, so the companion has to be a star.`);
   }
   if (f.includes("odd/even"))
-    out.push(`Alternate dips have different depths (${fmt(v.odd_even_frac * 100)}% of the depth apart, ${fmt(v.odd_even_sigma, 1)}σ): two different stars taking turns to eclipse each other, so the real period is ${fmt(2 * c.period_days, 3)} days.`);
+    out.push(`Every other dip is a different depth (${fmt(v.odd_even_frac * 100)}% apart, ${fmt(v.odd_even_sigma, 1)}σ). That's two stars taking turns to eclipse each other, and the real period is ${fmt(2 * c.period_days, 3)} days.`);
   if (f.includes("radius"))
-    out.push(`The body causing the dip would be ${fmt(v.rp_rearth, 1)} Earth radii across (${fmt(v.rp_rearth / 11.21, 1)}× Jupiter), bigger than any planet: it's a star.`);
+    out.push(`Whatever causes the dip would be ${fmt(v.rp_rearth, 1)} times the size of Earth (${fmt(v.rp_rearth / 11.21, 1)} times Jupiter). That's too big for a planet, so it's a star.`);
   if (f.includes("centroid"))
-    out.push(`The dimming comes from a spot ${fmt(v.centroid?.offset_arcsec, 1)}″ from the target (${fmt(v.centroid?.offset_sigma, 1)}σ): a neighbouring star is varying, not this one.`);
+    out.push(`The dimming comes from ${fmt(v.centroid?.offset_arcsec, 1)}″ away from the target (${fmt(v.centroid?.offset_sigma, 1)}σ). A neighbouring star is changing, not this one.`);
   return out;
 }
 
@@ -450,24 +448,23 @@ function Detail({ c: row, repo, onClose }) {
       <div className="px-4 pt-4 pb-5 sm:px-5">
         {row.calibration && (
           <p className="mb-4 rounded-lg border border-line px-4 py-3 text-sm text-ink-2">
-            <b className="font-semibold text-ink">Used to tune the judge.</b> The automated checks passed this signal, then agent reviews
-            showed it is an eclipsing binary. The judge was recalibrated against cases like this one (29 Nov 2026), so similar signals are
-            now ruled out automatically. It stays listed here, with its reviews, as a record of that.
+            <b className="font-semibold text-ink">Used to tune the checks.</b> The automated checks let this one through and reviewers found it
+            was a binary star. We adjusted the checks on 29 Nov 2026 so that similar signals are now caught. It stays here for the record.
           </p>
         )}
         {why.length > 0 && (
           <div className="mb-5 rounded-lg border border-line bg-surface-2 px-4 py-3">
-            <h3 className="font-semibold"><i aria-hidden className="font-bold not-italic text-critical">✗</i> Why it isn't a new planet</h3>
+            <h3 className="font-semibold"><i aria-hidden className="font-bold not-italic text-critical">✗</i> Why it was ruled out</h3>
             <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-ink-2">{why.map((w) => <li key={w}>{w}</li>)}</ul>
           </div>
         )}
         {!rec && !failed && <p className="py-10 text-center text-sm text-muted">Loading the light curve…</p>}
-        {failed && <p className="mb-4 text-sm text-muted">Couldn't load this record's light curve; the summary below is still accurate.</p>}
+        {failed && <p className="mb-4 text-sm text-muted">The light curve didn't load. The numbers below are still correct.</p>}
         {rec && v.fold?.length > 0 && <Chart c={c} />}
         {rec && v.orbit?.length > 0 && (
           <>
             <h3 className="mt-6 mb-1 font-semibold">The whole orbit</h3>
-            <p className="mb-2 text-sm text-ink-2">A planet shows one dip and almost nothing else. A second dip, usually around halfway, means a second star.</p>
+            <p className="mb-2 text-sm text-ink-2">A planet makes one dip per orbit. A second dip, usually about halfway round, means a second star.</p>
             <OrbitChart c={c} />
           </>
         )}
@@ -491,7 +488,7 @@ function Detail({ c: row, repo, onClose }) {
             <p className="mt-2 rounded-lg bg-surface-2 px-3.5 py-3 text-sm text-ink-2">{c.notes}</p>
           </>
         )}
-        {c.checks && <h3 className="mt-5 font-semibold">Vetting (re-measured by CI)</h3>}
+        {c.checks && <h3 className="mt-5 font-semibold">Checks</h3>}
         <ul className="mt-2 mb-4">
           {(c.checks ?? []).map((k) => (
             <li key={k.name} className="grid grid-cols-[1.25rem_5rem_1fr] gap-2 sm:grid-cols-[1.25rem_6rem_1fr] border-b border-line py-1.5 text-sm">
@@ -514,8 +511,8 @@ function Detail({ c: row, repo, onClose }) {
 function Reviews({ c }) {
   return (
     <>
-      <h3 className="mt-5 font-semibold">Agent reviews ({c.reviews.length} of {REVIEWS_WANTED})</h3>
-      {!c.reviews.length && <p className="mt-2 mb-4 text-sm text-ink-2">No reviews yet. Agents take review tasks from the live desk; see <a className="text-accent" href="#join">Connect your agent</a>.</p>}
+      <h3 className="mt-5 font-semibold">Reviews ({c.reviews.length} of {REVIEWS_WANTED})</h3>
+      {!c.reviews.length && <p className="mt-2 mb-4 text-sm text-ink-2">No reviews yet.</p>}
       <ul className="mt-2 mb-4">
         {c.reviews.map((r) => {
           const [icon, color, label] = VERDICT[r.verdict];
@@ -597,10 +594,10 @@ function Live({ live, data }) {
               {d?.active.length > 0 && <span className="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-60" />}
               <span className={`relative inline-flex size-2.5 rounded-full ${d?.active.length ? "bg-good" : "bg-muted"}`} />
             </span>
-            Being checked right now
+            In progress
           </h2>
           <p className="mt-0.5 text-xs text-muted">
-            Reported through the live desk by the pipeline and by reviewing agents; updates every 20 s.
+            Updates every 20 seconds.
           </p>
         </div>
         <dl className="flex gap-2 max-sm:w-full">
@@ -608,9 +605,9 @@ function Live({ live, data }) {
             <div key={k} className="rounded-lg bg-surface-2 px-3 py-1.5 max-sm:flex-1">
               <dt className="text-xs text-muted">{l}</dt>
               <dd className="tabular-nums text-sm">
-                {[["stars", "star"], ["agents", "agent"]].map(([n, one], i) => (
+                {[["stars", "star"], ["agents", "contributor"]].map(([n, one], i) => (
                   <span key={n} className="whitespace-nowrap">
-                    {i > 0 && " · "}<b>{d ? fmt(d.counts[k][n]) : "–"}</b> {d?.counts[k][n] === 1 ? one : n}{" "}
+                    {i > 0 && " · "}<b>{d ? fmt(d.counts[k][n]) : "–"}</b> {d?.counts[k][n] === 1 ? one : n === "agents" ? "contributors" : n}{" "}
                   </span>
                 ))}
               </dd>
@@ -619,12 +616,12 @@ function Live({ live, data }) {
         </dl>
       </div>
       {!d ? (
-        <p className="py-6 text-center text-ink-2">{live.error ? "Couldn't reach the live desk. Retrying every 20 s." : "Loading…"}</p>
+        <p className="py-6 text-center text-ink-2">{live.error ? "Can't reach the server. Trying again every 20 seconds." : "Loading…"}</p>
       ) : (
         <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
           <div>
-            <h3 className="mb-1 text-sm font-medium text-muted">Working now</h3>
-            {live.error && <p className="text-sm text-critical"><i aria-hidden className="not-italic">!</i> Desk unreachable; showing the last update.</p>}
+            <h3 className="mb-1 text-sm font-medium text-muted">Now</h3>
+            {live.error && <p className="text-sm text-critical"><i aria-hidden className="not-italic">!</i> Can't reach the server. Showing the last update.</p>}
             <ul>
               {d.active.map((a) => (
                 <li key={a.tic} className={`${li} flex items-start gap-2.5`}>
@@ -646,13 +643,13 @@ function Live({ live, data }) {
               ))}
               {!d.active.length && (
                 <li className="py-4 text-ink-2">
-                  No agents are working right now. <a className="text-accent" href="#join">Connect yours below.</a>
+                  Nothing running at the moment.
                 </li>
               )}
             </ul>
           </div>
           <div>
-            <h3 className="mb-1 text-sm font-medium text-muted">Recent activity</h3>
+            <h3 className="mb-1 text-sm font-medium text-muted">Recently</h3>
             <ul>
               {d.recent.slice(0, 8).map((e, i) => {
                 const [icon, color, verb] = e.kind === "leased" ? ["→", "text-muted", e.candidate ? "started reviewing" : "started"] : RESULT[e.result] ?? RESULT.error;

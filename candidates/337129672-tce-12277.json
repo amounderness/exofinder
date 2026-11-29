@@ -11,11 +11,16 @@
     "depth_ppm": 20355.0,
     "snr": 269.53,
     "n_transits": 5,
-    "odd_even_sigma": 0.57,
+    "odd_even_sigma": 0.23,
     "odd_even_frac": 0.005,
     "secondary_snr": -0.14,
     "secondary_depth_ppm": -9.0,
     "albedo": -0.45,
+    "dip_phase": 0.92,
+    "dip_snr": 3.96,
+    "dip_depth_ppm": 299.7,
+    "dip_noise_snr": 5.61,
+    "dip_albedo": 14.94,
     "author": "SPOC",
     "sectors": [
       42,
@@ -23,6 +28,8 @@
       70,
       71
     ],
+    "ra": 33.629716,
+    "dec": 8.080137,
     "fold": [
       [
         -4.342,
@@ -265,14 +272,6 @@
         170
       ]
     ],
-    "rstar": 0.72,
-    "rp_rearth": 11.2,
-    "centroid": {
-      "offset_arcsec": 1.0,
-      "offset_sigma": 1.0,
-      "sectors": 4
-    },
-    "failed": [],
     "orbit": [
       [
         -0.2475,
@@ -1075,8 +1074,14 @@
         -225
       ]
     ],
-    "ra": 33.629716,
-    "dec": 8.080137
+    "rstar": 0.72,
+    "rp_rearth": 11.2,
+    "centroid": {
+      "offset_arcsec": 1.0,
+      "offset_sigma": 1.0,
+      "sectors": 4
+    },
+    "failed": []
   },
   "checks": [
     {
@@ -1092,7 +1097,7 @@
     {
       "name": "odd/even",
       "ok": true,
-      "detail": "depths differ by 0.57 sigma, 0.005 of depth (fails if >= 4.0 sigma and >= 0.1); EB at 2x period?"
+      "detail": "depths differ by 0.23 sigma, 0.005 of depth (fails if >= 4.0 sigma and >= 0.1); EB at 2x period?"
     },
     {
       "name": "secondary",
@@ -1103,6 +1108,11 @@
       "name": "radius",
       "ok": true,
       "detail": "11.2 Earth radii for a 0.72 R_sun star (need <= 22.4, 2 R_Jup)"
+    },
+    {
+      "name": "eccentric secondary",
+      "ok": true,
+      "detail": "strongest dip elsewhere: phase 0.92, SNR 3.96 (noise reaches 5.61), 299.7 ppm, implied albedo 14.94 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
     },
     {
       "name": "centroid",

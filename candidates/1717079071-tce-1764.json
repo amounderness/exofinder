@@ -11,11 +11,16 @@
     "depth_ppm": 6952.0,
     "snr": 842.97,
     "n_transits": 162,
-    "odd_even_sigma": 1.96,
+    "odd_even_sigma": 0.41,
     "odd_even_frac": 0.005,
     "secondary_snr": 12.19,
     "secondary_depth_ppm": 99.9,
     "albedo": 0.23,
+    "dip_phase": 0.491,
+    "dip_snr": 14.33,
+    "dip_depth_ppm": 117.4,
+    "dip_noise_snr": 11.5,
+    "dip_albedo": 0.27,
     "author": "SPOC",
     "sectors": [
       14,
@@ -31,6 +36,8 @@
       80,
       82
     ],
+    "ra": 286.971415,
+    "dec": 46.868314,
     "fold": [
       [
         -5.005,
@@ -273,12 +280,6 @@
         10
       ]
     ],
-    "centroid": {
-      "offset_arcsec": 3.9,
-      "offset_sigma": 3.7,
-      "sectors": 4
-    },
-    "failed": [],
     "orbit": [
       [
         -0.2475,
@@ -1081,8 +1082,12 @@
         18
       ]
     ],
-    "ra": 286.971415,
-    "dec": 46.868314
+    "centroid": {
+      "offset_arcsec": 3.9,
+      "offset_sigma": 3.7,
+      "sectors": 4
+    },
+    "failed": []
   },
   "checks": [
     {
@@ -1098,7 +1103,7 @@
     {
       "name": "odd/even",
       "ok": true,
-      "detail": "depths differ by 1.96 sigma, 0.005 of depth (fails if >= 4.0 sigma and >= 0.1); EB at 2x period?"
+      "detail": "depths differ by 0.41 sigma, 0.005 of depth (fails if >= 4.0 sigma and >= 0.1); EB at 2x period?"
     },
     {
       "name": "secondary",
@@ -1109,6 +1114,11 @@
       "name": "radius",
       "ok": true,
       "detail": "stellar radius unknown, not checked"
+    },
+    {
+      "name": "eccentric secondary",
+      "ok": true,
+      "detail": "strongest dip elsewhere: phase 0.491, SNR 14.33 (noise reaches 11.5), 117.4 ppm, implied albedo 0.27 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
     },
     {
       "name": "centroid",

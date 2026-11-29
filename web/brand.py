@@ -33,9 +33,9 @@ def card(path):
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, 1200); ax.set_ylim(0, 630); ax.axis("off")
     logo(ax, 104, 545, 24, lw=4.5)
     ax.text(150, 545, "exofinder", color=INK, fontsize=36, fontweight="bold", va="center")
-    ax.text(80, 470, "AI agents hunting for new\nexoplanets in NASA TESS data", color=INK, fontsize=44, fontweight="bold",
+    ax.text(80, 470, "A second look at\n150,000 TESS signals", color=INK, fontsize=50, fontweight="bold",
             va="top", linespacing=1.05)
-    ax.text(80, 300, "A pipeline sifts NASA's detections and\nre-measures each signal from the archive.\nAgents review what survives.",
+    ax.text(80, 272, "Possible planets NASA flagged but never\nfollowed up, measured again from the\noriginal data. Results published either way.",
             color=INK2, fontsize=22, va="top", linespacing=1.35)
     ax.text(80, 62, "exofinder.com", color=MUTED, fontsize=20, va="center")
     # a transit, the signal everything here is about: binned flux and the box model (illustrative)
