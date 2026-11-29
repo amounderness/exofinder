@@ -99,6 +99,8 @@ CATALOGUED_EBS = {  # pipeline candidates that agent reviews showed to be listed
     "132022468-tce-1859": (132022468, 1.85921),
     "265353588-tce-2227": (265353588, 2.22696),
     "141428309-tce-54525": (141428309, 54.5247),  # Gaia DR3 SB1 orbit, K1 16.4 km/s
+    "273996323-tce-10943": (273996323, 10.9431),  # HD 109667, TESS OBA-type EB catalog
+    "378579330-tce-2640": (378579330, 2.639601),  # VSX EA at 0" whose catalogued period (18.83 d) is wrong
     "120258315-tce-2912": (120258315, 2.91154),  # V0542 Lyr at twice the period
 }
 
@@ -121,6 +123,9 @@ def online():
             assert verdict == "REJECTED" and any("FAIL" in l for l in lines), (name, lines)
     finally:
         vet.known_periods, vet.known_eb, vet.accepted = real, real_eb, real_acc
+    known = vet.known_periods()
+    for name, tic, p in (("TOI-1708.01, catalogued period 0.25% off", 241173474, 11.47023), ("TOI-4635 at a quarter of its period", 337129672, 12.2769)):
+        assert any(vet.known_match(kp, p) for _, kp in known.get(tic, [])), name
     for name, (tic, p) in CATALOGUED_EBS.items():
         _, _, _, pos, source = vet.star(tic)
         eb = vet.known_eb(tic, *pos, p, source)

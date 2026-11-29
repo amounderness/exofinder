@@ -38,7 +38,8 @@ SECONDARY_NOISE_FACTOR = 2.0
 # (grazing, b ~ 0.86, limb-darkened bottom). A limb-darkened model fit could replace it; test on a fresh sample first.
 # ponytail: depth is not corrected for blended light, so this under-flags diluted EBs; add TIC contamination ratio if they slip through
 MAX_RADIUS_EARTH = 2 * 11.21  # 2 Jupiter radii; the most inflated known hot Jupiters reach ~2.1
-HARMONICS = (1 / 3, 1 / 2, 1, 2, 3)
+# up to 5x: TOI-4635 (an FP binary at 49.1 d) came back as a TCE at exactly a quarter of its period
+HARMONICS = (1 / 5, 1 / 4, 1 / 3, 1 / 2, 1, 2, 3, 4, 5)
 PERIOD_TOL = 0.002  # true aliases are exact harmonics; near-resonant real planets sit ~0.5-2% off (TOI-270 d/c = 2.010)
 AUTHORS = ("SPOC", "TESS-SPOC", "QLP")  # first one with data wins, so everyone is judged on the same light curve
 ROOT = pathlib.Path(__file__).parent
@@ -268,6 +269,15 @@ def star(tic):
     return val("rad"), val("Tmag"), (val("pmRA") or 0.0, val("pmDEC") or 0.0), pos, source
 
 
+# matching a catalogue entry for the *same* period is looser: single-sector TOI periods are often a few 0.1% off
+# (TOI-1708.01: QLP 11.44192 d vs SPOC 11.47 d, 0.25%). Harmonics keep PERIOD_TOL, or resonant real planets would match.
+KNOWN_TOL = 0.01
+
+
+def known_match(known_p, period):
+    return abs(known_p / period - 1) < KNOWN_TOL or same_signal(known_p, period)
+
+
 def same_signal(p1, p2):
     return any(abs(p1 / p2 - h) < PERIOD_TOL * h for h in HARMONICS)
 
@@ -285,14 +295,16 @@ def vizier(**q):
 
 
 @functools.lru_cache
-def tess_ebs():
-    """{tic: [periods]} from the TESS eclipsing binary catalog (Prsa et al. 2022, 4584 EBs among 2-min targets).
-    ponytail: ~2% of its entries are actually confirmed hot Jupiters (95 of 4582, e.g. WASP-18 b), so a match is
-    "catalogued as an EB", not proof; known planets are rejected as known before this check is reached."""
+def eb_catalogs():
+    """{tic: [(catalog, period)]} from published TESS eclipsing-binary catalogs.
+    ponytail: they contain a few planets (TESS EB catalog: 95 of 4582 entries are confirmed hot Jupiters, e.g. WASP-18 b),
+    so a match means "catalogued as an EB", not proof; known planets are rejected as known before this check is reached."""
     out = {}
-    for r in vizier(_source="J/ApJS/258/16", _out__max="unlimited", _out="TIC,Per"):
-        if r.get("TIC") and r.get("Per"):
-            out.setdefault(int(r["TIC"]), []).append(float(r["Per"]))
+    for name, source, col in (("TESS EB catalog", "J/ApJS/258/16", "Per"),  # Prsa+ 2022, 2-min targets
+                              ("TESS OBA-type EB catalog", "J/A+A/652/A120/eb-cat", "eclPer")):  # IJspeert+ 2021, hot stars
+        for r in vizier(_source=source, _out__max="unlimited", _out=f"TIC,{col}"):
+            if r.get("TIC") and r.get(col):
+                out.setdefault(int(r["TIC"]), []).append((name, float(r[col])))
     return out
 
 
@@ -320,17 +332,24 @@ def gaia(source):
     return rad, orbits
 
 
+VSX_SAME_STAR_ARCSEC = 5  # a VSX eclipsing binary this close is the target itself, whatever period VSX gives
 EB_TYPE = re.compile(r"E[ABW]?($|[:/|+])")  # VSX eclipsing types; not EP (a planetary transit) or ELL (ellipsoidal)
 
 
 def known_eb(tic, ra, dec, period, source=None):
     """(source, period) if this signal is a catalogued eclipsing binary or Gaia sees a stellar companion where a planet would be, else None."""
-    for p in tess_ebs().get(tic, []):
+    for name, p in eb_catalogs().get(tic, []):
         if same_signal(p, period):
-            return "TESS EB catalog", p
-    for r in vizier(_source="B/vsx/vsx", _c=f"{ra} {dec}", _c__rs=15, _out="Name,Type,Period"):  # 15": within a TESS pixel
-        if EB_TYPE.match(r.get("Type", "")) and r.get("Period") and same_signal(float(r["Period"]), period):
+            return name, p
+    for r in vizier(_source="B/vsx/vsx", _c=f"{ra} {dec}", _c__rs=15, _out="Name,Type,Period,_r"):  # 15": within a TESS pixel
+        if not EB_TYPE.match(r.get("Type", "")):
+            continue
+        if r.get("Period") and same_signal(float(r["Period"]), period):
             return f"VSX {r['Name']} ({r['Type']})", float(r["Period"])
+        # the star itself is a catalogued EB: VSX periods from sparse surveys are often wrong (378579330: 18.83 d vs 2.64 d)
+        if r.get("_r") and float(r["_r"]) < VSX_SAME_STAR_ARCSEC:
+            label = f"VSX {r['Name']} ({r['Type']}, catalogued period {float(r['Period']):g} d)" if r.get("Period") else f"VSX {r['Name']} ({r['Type']})"
+            return label, float(r["Period"] or 0) or period
     for p, k in gaia(source)[1] if source else []:
         if k > MAX_PLANET_K * (p / 365.25) ** (-1 / 3) and UNSTABLE_RATIO[0] < period / p < UNSTABLE_RATIO[1]:
             return f"Gaia DR3 orbit with K1 {k:.1f} km/s (a star, not a planet; no stable planet orbit at this period)", p
@@ -371,7 +390,7 @@ def vet(sub, path=None, progress=lambda stage: None):
     for f, c in accepted(skip=path):
         if c["tic"] == tic and same_signal(c["period_days"], period):
             return "REJECTED", [f"- already claimed in `{f.name}` by @{c.get('handle')}"], {"failed": ["claimed"]}
-    hits = [(abs(np.log(p / period)), source, p) for source, p in known_periods().get(tic, []) if same_signal(p, period)]
+    hits = [(abs(np.log(p / period)), source, p) for source, p in known_periods().get(tic, []) if known_match(p, period)]
     if hits:
         _, source, p = min(hits)
         return "REJECTED", [f"- known signal: {source} period {p} d"], {"failed": ["known"], "known": {"source": source, "period_days": p}}
