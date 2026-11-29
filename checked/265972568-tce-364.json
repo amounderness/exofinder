@@ -1,0 +1,22 @@
+{
+  "tic": 265972568,
+  "period_days": 0.363881,
+  "t0_btjd": 2797.19,
+  "duration_hours": 1.229,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00265972568-01 (run tess2022217141447-s0055-s0055), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX LS Del (EW/KW)",
+      "period_days": 0.363842,
+      "eb": true
+    },
+    "ra": 314.29286,
+    "dec": 19.64979
+  }
+}
