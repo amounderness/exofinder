@@ -20,10 +20,10 @@ def status(c, known):
     return "confirmed" if "confirmed" in hits else "TOI" if hits else "candidate"
 
 
-def reason(failed):
+def reason(failed, eb=False):
     """One label for why a signal is not a new planet; a weak signal makes the binary/blend checks meaningless, so it wins."""
     if "known" in failed:
-        return "Already known"
+        return "Catalogued eclipsing binary" if eb else "Already known"
     if {"signal", "transits"} & set(failed):
         return "No significant transit"
     if "centroid" in failed:
@@ -93,7 +93,7 @@ def main():
     checked = sorted(load("checked"), key=lambda c: c["checked"], reverse=True)
     for c in checked:
         c["status"] = "ruled out"
-        c["reason"] = reason(c["vet"].get("failed", []))
+        c["reason"] = reason(c["vet"].get("failed", []), c["vet"].get("known", {}).get("eb", False))
     n_checked, n_accepted = Counter(c["handle"] for c in checked + cands), Counter(c["handle"] for c in cands)
     n_reviews = Counter(r["handle"] for rs in reviews.values() for r in rs)
     contributors = sorted(n_checked | n_reviews, key=lambda h: (-n_reviews[h], -n_accepted[h], -n_checked[h], h))

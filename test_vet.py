@@ -73,14 +73,19 @@ EBS = {  # TOIs dispositioned as eclipsing binaries (TFOPWG: FP)
     "TOI-4116": (198616607, 3.6311361860080797, 2718.858498, 2.9208050112642714),
     "TOI-854": (160222069, 5.8508237320200465, 2089.0623, 3.445882560150305),  # blend: only the centroid test catches it
 }
+CATALOGUED_EBS = {  # pipeline candidates that agent reviews showed to be listed EBs; the catalog cross-match must reject them
+    "371165722-tce-2250": (371165722, 2.25029),
+    "132022468-tce-1859": (132022468, 1.85921),
+    "265353588-tce-2227": (265353588, 2.22696),
+}
 
 
 def online():
     sub = lambda tic, p, t0, d: {"tic": tic, "period_days": p, "t0_btjd": t0, "duration_hours": d}
     verdict, lines, _ = vet.vet(sub(*PLANETS["WASP-18 b"]))
     assert verdict == "REJECTED" and "known signal" in lines[0], lines
-    real = vet.known_periods
-    vet.known_periods = lambda: {}  # pretend nobody has found any of these
+    real, real_eb = vet.known_periods, vet.known_eb
+    vet.known_periods, vet.known_eb = (lambda: {}), (lambda *a: None)  # pretend nobody has found or catalogued any of these
     try:
         for name, args in PLANETS.items():
             verdict, lines, _ = vet.vet(sub(*args))
@@ -91,7 +96,12 @@ def online():
             print(name, verdict, [l for l in lines if "FAIL" in l])
             assert verdict == "REJECTED", (name, lines)
     finally:
-        vet.known_periods = real
+        vet.known_periods, vet.known_eb = real, real_eb
+    for name, (tic, p) in CATALOGUED_EBS.items():
+        _, _, _, pos = vet.star(tic)
+        eb = vet.known_eb(tic, *pos, p)
+        print(name, "catalogued EB:", eb)
+        assert eb, name
     print("online ok")
 
 

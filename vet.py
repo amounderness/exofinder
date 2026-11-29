@@ -8,11 +8,13 @@ The submitter's numbers are only a pointer: depth, SNR and every check are re-me
 """
 import argparse
 import csv
+import functools
 import io
 import json
 import pathlib
 import re
 import sys
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
@@ -196,7 +198,7 @@ def load(tic, period, t0, dur):
 
 
 def star(tic):
-    """(radius in R_sun, TESS magnitude, (pmRA, pmDEC) in mas/yr) from TIC v8; missing values are None / 0."""
+    """(radius in R_sun, TESS magnitude, (pmRA, pmDEC) in mas/yr, (ra, dec)) from TIC v8; missing values are None / 0."""
     from astroquery.mast import Catalogs
 
     try:
@@ -204,13 +206,53 @@ def star(tic):
     except Exception as e:
         raise Fault(f"TIC: {e}")
     val = lambda k: float(t[k][0]) if len(t) and np.isfinite(t[k][0]) else None
-    return val("rad"), val("Tmag"), (val("pmRA") or 0.0, val("pmDEC") or 0.0)
+    pos = (val("ra"), val("dec")) if val("ra") is not None else None
+    return val("rad"), val("Tmag"), (val("pmRA") or 0.0, val("pmDEC") or 0.0), pos
 
 
 def same_signal(p1, p2):
     return any(abs(p1 / p2 - h) < PERIOD_TOL * h for h in HARMONICS)
 
 
+def vizier(**q):
+    """Rows (dicts) from a VizieR table; the CfA mirror, since CDS's own endpoint has been returning 404s."""
+    url = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?" + urllib.parse.urlencode({k.replace("_", "-").replace("--", "."): v for k, v in q.items()})
+    try:
+        with urllib.request.urlopen(url, timeout=120) as r:
+            lines = [l for l in r.read().decode().splitlines() if l.strip() and not l.startswith("#")]
+    except Exception as e:
+        raise Fault(f"VizieR: {e}")
+    head = [h.strip() for h in lines[0].split("\t")] if lines else []
+    return [dict(zip(head, (v.strip() for v in l.split("\t")))) for l in lines[3:]]  # after header, units, dashes
+
+
+@functools.lru_cache
+def tess_ebs():
+    """{tic: [periods]} from the TESS eclipsing binary catalog (Prsa et al. 2022, 4584 EBs among 2-min targets).
+    ponytail: ~2% of its entries are actually confirmed hot Jupiters (95 of 4582, e.g. WASP-18 b), so a match is
+    "catalogued as an EB", not proof; known planets are rejected as known before this check is reached."""
+    out = {}
+    for r in vizier(_source="J/ApJS/258/16", _out__max="unlimited", _out="TIC,Per"):
+        if r.get("TIC") and r.get("Per"):
+            out.setdefault(int(r["TIC"]), []).append(float(r["Per"]))
+    return out
+
+
+EB_TYPE = re.compile(r"E[ABW]?($|[:/|+])")  # VSX eclipsing types; not EP (a planetary transit) or ELL (ellipsoidal)
+
+
+def known_eb(tic, ra, dec, period):
+    """(source, period) if this signal is a catalogued eclipsing binary, else None."""
+    for p in tess_ebs().get(tic, []):
+        if same_signal(p, period):
+            return "TESS EB catalog", p
+    for r in vizier(_source="B/vsx/vsx", _c=f"{ra} {dec}", _c__rs=15, _out="Name,Type,Period"):  # 15": within a TESS pixel
+        if EB_TYPE.match(r.get("Type", "")) and r.get("Period") and same_signal(float(r["Period"]), period):
+            return f"VSX {r['Name']} ({r['Type']})", float(r["Period"])
+    return None
+
+
+@functools.lru_cache  # once per process: the pipeline judges thousands of signals; catalogs change daily at most
 def known_periods():
     """{tic: [(source, period)]} from TOI, CTOI and confirmed-planet lists."""
     known = {}
@@ -247,13 +289,16 @@ def vet(sub, path=None):
     if hits:
         _, source, p = min(hits)
         return "REJECTED", [f"- known signal: {source} period {p} d"], {"failed": ["known"], "known": {"source": source, "period_days": p}}
+    rs, tmag, pm, pos = star(tic)
+    eb = pos and known_eb(tic, *pos, period)
+    if eb:
+        return "REJECTED", [f"- known eclipsing binary: {eb[0]}, period {eb[1]} d"], {"failed": ["known"], "known": {"source": eb[0], "period_days": eb[1], "eb": True}}
     data = load(tic, period, t0, dur)
     if data is None:
         return "REJECTED", [f"- no {'/'.join(AUTHORS)} light curve on MAST for TIC {tic}"], {"failed": ["no data"]}
     author, sectors, time, flux = data
     m = measure(time, flux, period, t0, dur) | {"author": author, "sectors": sectors}
     m["fold"] = fold(time, flux, period, t0, dur)
-    rs, tmag, pm = star(tic)
     if rs and m["depth_ppm"] > 0:
         m |= {"rstar": round(rs, 2), "rp_rearth": round(np.sqrt(m["depth_ppm"] * 1e-6) * rs * 109.1, 1)}
     results = checks(m)

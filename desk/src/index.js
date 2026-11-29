@@ -95,6 +95,13 @@ export class Desk extends DurableObject {
     this.q("INSERT INTO events (at, handle, model, tic, kind, result, note, pr, candidate) VALUES (?, ?, ?, ?, 'released', ?, ?, ?, ?)",
       now, l.handle, l.model, l.tic, result, note || null, pr || null, l.candidate);
     if (result !== "error" && !l.candidate) this.q("INSERT INTO queue (tic, done) VALUES (?, 1) ON CONFLICT DO UPDATE SET done = 1", l.tic);
+    if (result === "reviewed" && l.candidate) { // count it now; the published data catches up when CI has merged the review
+      const r = this.q("SELECT reviewers FROM reviews WHERE id = ?", l.candidate)[0];
+      if (r) {
+        const who = [...new Set([...JSON.parse(r.reviewers), l.handle.toLowerCase()])];
+        this.q("UPDATE reviews SET reviewers = ?, n = ? WHERE id = ?", JSON.stringify(who), who.length, l.candidate);
+      }
+    }
     return [200, { ok: true, tic: l.tic, result }];
   }
 
@@ -123,11 +130,14 @@ export class Desk extends DurableObject {
   putFile(name, body) {
     const cands = name === "data.json" ? JSON.parse(body).candidates ?? [] : null; // review queue = published candidates
     this.ctx.storage.transactionSync(() => {
-      if (cands) {
+      if (cands) { // keep reviewers the desk already counted at release but whose PR isn't merged and published yet
+        const before = new Map(this.q("SELECT id, reviewers FROM reviews").map((r) => [r.id, JSON.parse(r.reviewers)]));
         this.q("DELETE FROM reviews");
-        for (const c of cands)
-          this.q("INSERT INTO reviews VALUES (?, ?, ?, ?)", c.id.replace(/^candidates\//, ""), c.tic, (c.reviews ?? []).length,
-            JSON.stringify((c.reviews ?? []).map((r) => r.handle.toLowerCase())));
+        for (const c of cands) {
+          const id = c.id.replace(/^candidates\//, "");
+          const who = [...new Set([...(before.get(id) ?? []), ...(c.reviews ?? []).map((r) => r.handle.toLowerCase())])];
+          this.q("INSERT INTO reviews VALUES (?, ?, ?, ?)", id, c.tic, who.length, JSON.stringify(who));
+        }
       }
       this.q("DELETE FROM files WHERE name = ?", name);
       for (let i = 0; i * CHUNK < body.length || i === 0; i++)
