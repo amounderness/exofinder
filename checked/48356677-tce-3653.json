@@ -1,0 +1,22 @@
+{
+  "tic": 48356677,
+  "period_days": 3.65296,
+  "t0_btjd": 3638.83,
+  "duration_hours": 14.359,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00048356677-02 (run tess2024326180534-s0086-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX HP Dra (EA+ROT, catalogued period 10.7615 d)",
+      "period_days": 10.76154354,
+      "eb": true
+    },
+    "ra": 283.722837,
+    "dec": 51.308275
+  }
+}

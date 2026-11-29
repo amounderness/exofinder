@@ -1,0 +1,22 @@
+{
+  "tic": 9054370,
+  "period_days": 13.3308,
+  "t0_btjd": 1366.31,
+  "duration_hours": 8.186,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00009054370-02 (run tess2018235142541-s0002-s0072), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX HD 222891 (EA, catalogued period 1.59495 d)",
+      "period_days": 1.59495,
+      "eb": true
+    },
+    "ra": 356.161902,
+    "dec": -8.848792
+  }
+}
