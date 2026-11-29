@@ -383,9 +383,12 @@ function explain(c) {
   const v = c.vet, f = v.failed ?? [], out = [];
   const pct = (ppm) => `${fmt(ppm / 1e4, ppm < 1e4 ? 2 : 1)}%`;
   if (f.includes("known"))
-    out.push(v.known?.eb
-      ? `It's a known binary star. ${v.known.source} lists two stars eclipsing each other here every ${fmt(v.known.period_days, 3)} days.`
-      : `It's already known. The ${v.known?.source} list has a signal on this star at ${fmt(v.known?.period_days, 4)} days.`);
+    out.push(
+      v.known?.kind === "variable" ? `A variable star nearby has the same period: ${v.known.source}. Its light leaks into this star's measurement and makes the dip.`
+      : v.known?.kind === "companion" ? `Gaia sees this star being pulled around by something far heavier than a planet: ${v.known.source}.`
+      : v.known?.eb || v.known?.kind === "eb" ? `It's a known binary star. ${v.known.source} lists two stars eclipsing each other here every ${fmt(v.known.period_days, 3)} days.`
+      : v.known?.period_days ? `It's already known. The ${v.known?.source} list has a signal on this star at ${fmt(v.known?.period_days, 4)} days.`
+      : `It's already known. This star already has a candidate in the ${v.known?.source} list.`);
   if (f.includes("signal"))
     out.push(`Adding up every transit doesn't give a clear dip. The signal-to-noise is ${fmt(v.snr, 1)} and we need 7.1, so it's most likely noise or a glitch in the instrument.`);
   if (f.includes("transits")) out.push(`Only ${v.n_transits} transit${v.n_transits === 1 ? " falls" : "s fall"} in the data. We need at least 3 to trust the period.`);
@@ -397,6 +400,10 @@ function explain(c) {
   }
   if (f.includes("odd/even"))
     out.push(`Every other dip is a different depth (${fmt(v.odd_even_frac * 100)}% apart, ${fmt(v.odd_even_sigma, 1)}σ). That's two stars taking turns to eclipse each other, and the real period is ${fmt(2 * c.period_days, 3)} days.`);
+  if (f.includes("orbit size"))
+    out.push(`A planet with this period would orbit just ${fmt(v.a_rstar, 2)} star radii from the star's centre, skimming its surface. Nothing survives there, so it's two stars or the star itself.`);
+  if (f.includes("duration"))
+    out.push(`The dip lasts ${fmt(v.duration_factor, 1)} times longer than any transit across a star this dense could. That points to the star varying, or to light from another star.`);
   if (f.includes("radius"))
     out.push(`Whatever causes the dip would be ${fmt(v.rp_rearth, 1)} times the size of Earth (${fmt(v.rp_rearth / 11.21, 1)} times Jupiter). That's too big for a planet, so it's a star.`);
   if (f.includes("centroid"))

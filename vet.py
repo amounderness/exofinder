@@ -45,6 +45,19 @@ MAX_RADIUS_EARTH = 2 * 11.21  # 2 Jupiter radii; the most inflated known hot Jup
 # nothing at 2P. 229676401: 1042 ppm at 2P vs at most 346 at control periods; calibration planets and EBs stay <= 0.73x
 MODULATION_NOISE_FACTOR = 2.0
 MIN_CYCLES = 20  # of 2P in the data; with fewer, stellar rotation near 2P can't be told from an orbit
+# a dip carved out of a smooth stellar wave at P: fit the out-of-transit fold with a few harmonics of P and see how much of
+# the dip they already predict. Pulsators/spotted stars in review (150166711, 367529484, 367838785, 391927730, 219812966)
+# keep <= 0.46 of their depth with out-of-transit waves 0.9-2.7x the depth; calibration planets and EBs keep >= 0.94
+# (noise can fake a small residual only when the wave is noise too: theirs are <= 0.34x)
+WAVE_HARMONICS = 4  # 6 extrapolates wildly into the masked transit, 2-3 can't follow a pulsation's shape
+MAX_WAVE_FACTOR = 0.5  # out-of-transit wave (peak to peak) at least half the depth...
+MIN_DEPTH_LEFT = 0.5  # ...and less than half the dip survives removing it
+# orbit physics from the star's mass and radius: no known planet orbits closer than a/R* 2.08 (TOI-2431 b; the Roche limit
+# of a rocky planet is ~1.5-2); review FPs 367838785, 69023981, 219812966 would orbit at 1.02-1.19 R*, at the photosphere
+MIN_A_RSTAR = 1.5
+# a transit can't outlast a central crossing at this density by much: eccentricity stretches it at most (1+e)/sqrt(1-e^2),
+# 2x at e 0.6. Review FPs 34854440 and 391927730 are 2.3x and 2.2x; 99.8% of archive planets are <= 2x (median 0.9)
+MAX_DURATION_FACTOR = 2.0
 # not used: limits on the P (reflection) and P/2 (ellipsoidal) terms. The ellipsoidal bound needs a/R*, which a grazing
 # transit's duration doesn't give, and WASP-18 b's real 180 ppm sits 12x above its control periods; neither caught a
 # calibration EB the other checks missed
@@ -176,6 +189,28 @@ def modulation(time, flux, period, t0, dur):
     return {"mod_2p_ppm": round(harmonic(t, f, period, t0) * 1e6, 1), "mod_2p_noise_ppm": round(max(harmonic(t, f, period * r, t0) for r in ctrl) * 1e6, 1)}
 
 
+# ponytail: wave() is recorded for reviewers but not judged. On held-out it caught nothing the other checks missed and a
+# real ultra-short-period planet (K2-131 b) passed by 0.02; judge on it only after a fresh USP-heavy sample agrees.
+def wave(time, flux, period, t0, dur):
+    """Peak-to-peak (ppm) of a WAVE_HARMONICS-harmonic fit at P to the fold outside +-1 duration, and the fraction of the
+    box depth left once that fit, carried across the transit, is removed."""
+    phase = ((time - t0) / period + 0.5) % 1 - 0.5
+    half = dur / period / 2
+    intr, fit = np.abs(phase) < half, np.abs(phase) > 2 * half
+    dev = np.abs(flux - np.median(flux))
+    fit &= dev < 5 * 1.4826 * np.median(dev)
+    if intr.sum() < 3 or fit.sum() < 100:
+        return {}
+    x = 2 * np.pi * phase
+    a = np.column_stack([np.ones_like(x)] + [f(h * x) for h in range(1, WAVE_HARMONICS + 1) for f in (np.cos, np.sin)])
+    c = np.linalg.lstsq(a[fit], flux[fit], rcond=None)[0]
+    model = a @ c
+    depth = np.median(flux[fit]) - flux[intr].mean()
+    if not depth > 0:
+        return {}
+    return {"wave_ppm": round(float(np.ptp(model[fit])) * 1e6, 1), "wave_depth_left": round(float((model[intr] - flux[intr]).mean() / depth), 2)}
+
+
 def fold(time, flux, period, t0, dur, n=60):
     """Binned light curve around mid-transit, for the site: [[hours, flux - 1 in ppm]] over +-1.5 durations."""
     hours = (((time - t0) / period + 0.5) % 1 - 0.5) * period * 24
@@ -236,7 +271,15 @@ def checks(m):
         not dip,
         f"strongest dip elsewhere: phase {m['dip_phase']}, SNR {ds} (noise reaches {m['dip_noise_snr']}), {m['dip_depth_ppm']} ppm, "
         f"implied albedo {da} (fails if SNR >= {MIN_SNR} and >= {SECONDARY_NOISE_FACTOR}x noise and albedo > {MAX_ALBEDO})",
-    )] if ds is not None else []) + ([centroid_check(m["centroid"])] if "centroid" in m else [])
+    )] if ds is not None else []) + ([(
+        "orbit size",
+        m["a_rstar"] >= MIN_A_RSTAR,
+        f"a/R* {m['a_rstar']} for a {m['mstar']} M_sun, {m['rstar']} R_sun star (need >= {MIN_A_RSTAR}; no known planet is under 2)",
+    ), (
+        "duration",
+        m["duration_factor"] <= MAX_DURATION_FACTOR,
+        f"{m['duration_factor']}x the longest central transit at this stellar density (need <= {MAX_DURATION_FACTOR}x, allowing eccentricity)",
+    )] if "a_rstar" in m else []) + ([centroid_check(m["centroid"])] if "centroid" in m else [])
 
 
 def centroid_check(c):
@@ -297,7 +340,7 @@ def load(tic, period, t0, dur):
 
 
 def star(tic):
-    """(radius in R_sun, TESS magnitude, (pmRA, pmDEC) in mas/yr, (ra, dec), Gaia source id) from TIC v8; missing values are None / 0."""
+    """(radius in R_sun, TESS magnitude, (pmRA, pmDEC) in mas/yr, (ra, dec), Gaia source id, mass in M_sun) from TIC v8; missing values are None / 0."""
     from astroquery.mast import Catalogs
 
     try:
@@ -307,7 +350,7 @@ def star(tic):
     val = lambda k: float(t[k][0]) if len(t) and np.isfinite(t[k][0]) else None
     pos = (val("ra"), val("dec")) if val("ra") is not None else None
     source = str(t["GAIA"][0]) if len(t) and str(t["GAIA"][0]).isdigit() else None  # DR2 id; the same in DR3 for most stars
-    return val("rad"), val("Tmag"), (val("pmRA") or 0.0, val("pmDEC") or 0.0), pos, source
+    return val("rad"), val("Tmag"), (val("pmRA") or 0.0, val("pmDEC") or 0.0), pos, source, val("mass")
 
 
 # matching a catalogue entry for the *same* period is looser: single-sector TOI periods are often a few 0.1% off
@@ -380,14 +423,14 @@ def sb_radius(g, plx, teff, ag=0.0):
 
 @functools.lru_cache
 def gaia(source):
-    """Gaia DR3 facts for a source id: {"rstar" R_sun or None, "orbits" [(period, K1)], "rv_scatter" km/s (None unless
+    """Gaia DR3 facts for a source id: {"rstar" R_sun or None, "mstar" M_sun (FLAME) or None, "orbits" [(period, K1)], "rv_scatter" km/s (None unless
     significantly variable), "rv_epochs", "ruwe", "ipd_multi_peak" %}; {} if Gaia has no such source."""
     rows = vizier(_source="I/355/gaiadr3", Source=source, _out="Source,RA_ICRS,DE_ICRS,NSS,Plx,RPlx,Gmag,BP-RP,Teff,AG,RUWE,IPDfmp,e_RV,o_RV,RVgof,RVchi2")
     if not rows:
         return {}
     r = rows[0]
     num = lambda k: float(r[k]) if r.get(k) else None
-    par = [p for p in vizier(_source="I/355/paramp", _c=f"{r['RA_ICRS']} {r['DE_ICRS']}", _c__rs=1, _out="Source,Rad,Rad-Flame") if p["Source"] == source]
+    par = [p for p in vizier(_source="I/355/paramp", _c=f"{r['RA_ICRS']} {r['DE_ICRS']}", _c__rs=1, _out="Source,Rad,Rad-Flame,Mass-Flame") if p["Source"] == source]
     rad = next((float(v) for v in (par[0]["Rad-Flame"], par[0]["Rad"]) if v), None) if par else None
     teff = num("Teff") or (num("BP-RP") is not None and float(np.interp(num("BP-RP"), BPRP, BPRP_TEFF)))
     if rad is None and teff and (num("RPlx") or 0) > 5 and num("Gmag") is not None:
@@ -398,36 +441,43 @@ def gaia(source):
             orbits += [(float(o["Per"]), float(o["K1"])) for o in vizier(_source=f"I/357/{table}", Source=source, _out="Per,K1") if o["Per"] and o["K1"]]
     variable = r.get("RVchi2") and num("RVchi2") <= MAX_RV_PVALUE and (num("RVgof") or 0) > MIN_RV_GOF
     n = int(r["o_RV"] or 0)
-    return {"rstar": rad, "orbits": orbits, "rv_scatter": round(num("e_RV") * (2 * n / np.pi) ** 0.5, 2) if variable else None,
+    return {"rstar": rad, "mstar": float(par[0]["Mass-Flame"]) if par and par[0]["Mass-Flame"] else None, "orbits": orbits, "rv_scatter": round(num("e_RV") * (2 * n / np.pi) ** 0.5, 2) if variable else None,
             "rv_epochs": n, "ruwe": num("RUWE"), "ipd_multi_peak": num("IPDfmp")}
 
 
 VSX_SAME_STAR_ARCSEC = 5  # a VSX eclipsing binary this close is the target itself, whatever period VSX gives
 EB_TYPE = re.compile(r"E[ABW]?($|[:/|+])")  # VSX eclipsing types; not EP (a planetary transit) or ELL (ellipsoidal)
+# a variable star several pixels away still leaks into the aperture or SPOC's background estimate (subtracted, so its
+# light curve comes out upside down): RR Lyrae 86" and 99" away made review FPs 98178510 and 77359396. 150" spans the
+# SPOC 2-min stamp; VSX includes Gaia DR3's RR Lyrae and eclipsing binaries
+NEAR_VARIABLE_ARCSEC = 150
+VARIABLE_TYPE = re.compile(r"E[ABW]?($|[:/|+])|ELL|RR|DSCT|HADS|GDOR|SXPHE|D?CEP|CW|BCEP|SPB")  # eclipsing and pulsating
 
 
 def known_eb(tic, ra, dec, period, source=None):
-    """(source, period) if this signal is a catalogued eclipsing binary or Gaia sees a stellar companion where a planet would be, else None."""
+    """(source, period, kind) if this signal is a catalogued eclipsing binary (kind "eb"), a nearby variable star at this
+    period ("variable"), or Gaia sees a stellar companion where a planet would be ("companion"); else None."""
     for name, p in eb_catalogs().get(tic, []):
         if same_signal(p, period):
-            return name, p
-    for r in vizier(_source="B/vsx/vsx", _c=f"{ra} {dec}", _c__rs=15, _out="Name,Type,Period,_r"):  # 15": within a TESS pixel
-        if not EB_TYPE.match(r.get("Type", "")):
+            return name, p, "eb"
+    for r in sorted(vizier(_source="B/vsx/vsx", _c=f"{ra} {dec}", _c__rs=NEAR_VARIABLE_ARCSEC, _out="Name,Type,Period,_r"), key=lambda r: float(r["_r"] or 0)):
+        if not VARIABLE_TYPE.match(r.get("Type", "")):
             continue
         if r.get("Period") and same_signal(float(r["Period"]), period):
-            return f"VSX {r['Name']} ({r['Type']})", float(r["Period"])
+            kind = "eb" if EB_TYPE.match(r["Type"]) and float(r["_r"] or 0) < VSX_SAME_STAR_ARCSEC else "variable"
+            return f"VSX {r['Name']} ({r['Type']}, {float(r['_r']):.0f}\" away)", float(r["Period"]), kind
         # the star itself is a catalogued EB: VSX periods from sparse surveys are often wrong (378579330: 18.83 d vs 2.64 d)
-        if r.get("_r") and float(r["_r"]) < VSX_SAME_STAR_ARCSEC:
+        if EB_TYPE.match(r["Type"]) and r.get("_r") and float(r["_r"]) < VSX_SAME_STAR_ARCSEC:
             label = f"VSX {r['Name']} ({r['Type']}, catalogued period {float(r['Period']):g} d)" if r.get("Period") else f"VSX {r['Name']} ({r['Type']})"
-            return label, float(r["Period"] or 0) or period
+            return label, float(r["Period"] or 0) or period, "eb"
     g = gaia(source) if source else {}
     k_max = MAX_PLANET_K * (period / 365.25) ** (-1 / 3)
     for p, k in g.get("orbits", []):
         if k > MAX_PLANET_K * (p / 365.25) ** (-1 / 3) and UNSTABLE_RATIO[0] < period / p < UNSTABLE_RATIO[1]:
-            return f"Gaia DR3 orbit with K1 {k:.1f} km/s (a star, not a planet; no stable planet orbit at this period)", p
+            return f"Gaia DR3 orbit with K1 {k:.1f} km/s (a star, not a planet; no stable planet orbit at this period)", p, "companion"
     # with no orbit solved, the epoch scatter itself: a sine of semi-amplitude K has scatter K / sqrt(2), so this leaves a margin
     if not g.get("orbits") and (g.get("rv_scatter") or 0) > k_max:
-        return f"Gaia DR3 RV scatter {g['rv_scatter']} km/s over {g['rv_epochs']} epochs (a planet at this period gives K <= {k_max:.1f})", period
+        return f"Gaia DR3 RV scatter {g['rv_scatter']} km/s over {g['rv_epochs']} epochs (a planet at this period gives K <= {k_max:.1f})", period, "companion"
     return None
 
 
@@ -482,18 +532,19 @@ def vet(sub, path=None, progress=lambda stage: None):
         _, source, p = min(hits)
         return "REJECTED", [f"- known signal: {source} period {p} d"], {"failed": ["known"], "known": {"source": source, "period_days": p}}
     progress("checking catalogs")
-    rs, tmag, pm, pos, source = star(tic)
+    rs, tmag, pm, pos, source, ms = star(tic)
     where = {"ra": round(pos[0], 6), "dec": round(pos[1], 6)} if pos else {}  # for the site's sky image
     eb = pos and known_eb(tic, *pos, period, source)
     if eb:
-        return "REJECTED", [f"- known eclipsing binary: {eb[0]}, period {eb[1]} d"], {"failed": ["known"], "known": {"source": eb[0], "period_days": eb[1], "eb": True}} | where
+        return "REJECTED", [f"- known eclipsing binary: {eb[0]}, period {eb[1]} d"], {"failed": ["known"], "known": {"source": eb[0], "period_days": eb[1], "eb": eb[2] == "eb", "kind": eb[2]}} | where
     progress("downloading light curve")
     data = load(tic, period, t0, dur)
     if data is None:
         return "REJECTED", [f"- no {'/'.join(AUTHORS)} light curve on MAST for TIC {tic}"], {"failed": ["no data"]}
     progress("measuring")
     author, sectors, time, flux, slow = data
-    m = measure(time, flux, period, t0, dur) | modulation(time, slow, period, t0, dur) | {"author": author, "sectors": sectors} | where
+    m = measure(time, flux, period, t0, dur) | modulation(time, slow, period, t0, dur) | wave(time, slow, period, t0, dur) | \
+        {"author": author, "sectors": sectors} | where
     m["fold"] = fold(time, flux, period, t0, dur)
     m["orbit"] = orbit(time, flux, period, t0)
     g = gaia(source) if source else {}
@@ -503,6 +554,11 @@ def vet(sub, path=None, progress=lambda stage: None):
     m |= {k: g[k] for k in ("ruwe", "ipd_multi_peak") if g.get(k) is not None}
     if rs and m["depth_ppm"] > 0:
         m |= {"rstar": round(rs, 2), "rp_rearth": round(np.sqrt(m["depth_ppm"] * 1e-6) * rs * 109.1, 1)}
+        ms = ms or g.get("mstar")
+        if ms:  # Kepler's third law; the longest transit is a central one on a circular orbit
+            a = (ms * (period / 365.25) ** 2) ** (1 / 3) * 215.03 / rs
+            t_max = period / np.pi * np.arcsin(min(1.0, (1 + np.sqrt(m["depth_ppm"] * 1e-6)) / a))
+            m |= {"mstar": round(ms, 2), "a_rstar": round(a, 2), "duration_factor": round(dur / t_max, 2)}
     results = checks(m)
     if all(ok for _, ok, _ in results):  # pixel files are big; only fetch them for a candidate that otherwise passes
         if tmag is not None and tmag < centroid.SATURATED_TMAG:

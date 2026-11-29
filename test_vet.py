@@ -43,6 +43,11 @@ def offline():
     assert verdict(*synthetic(secondary=10e-6, sec_phase=0.38))["eccentric secondary"]
     two = lambda **k: {n: ok for n, ok, _ in vet.checks(vet.measure(*synthetic(period=1.1, **k), 1.1, 1500.0, 0.1) | vet.modulation(*synthetic(period=1.1, **k), 1.1, 1500.0, 0.1))}
     assert two()["orbit at 2P"] and not two(mod=300e-6)["orbit at 2P"]  # EB whose orbit is twice the transit period
+    t_, f_ = synthetic(depth=0)  # wave() is recorded, not judged: removing the wave leaves a transit but erases a pulsation's trough
+    assert vet.wave(*synthetic(), 3.3, 1500.0, 0.1)["wave_depth_left"] > 0.9
+    assert vet.wave(t_, f_ - 1000e-6 * np.cos(2 * np.pi * (t_ - 1500.0) / 3.3), 3.3, 1500.0, 0.1)["wave_depth_left"] < 0.5
+    orb = lambda **k: {n: ok for n, ok, _ in vet.checks(vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"mstar": 1.0, "rstar": 1.0, "a_rstar": 10.0, "duration_factor": 1.0} | k)}
+    assert orb()["orbit size"] and orb()["duration"] and not orb(a_rstar=1.1)["orbit size"] and not orb(duration_factor=2.3)["duration"]
     big = vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"rp_rearth": 30.0, "rstar": 2.0}
     assert not {n: ok for n, ok, _ in vet.checks(big)}["radius"]  # too big to be a planet
     cen = lambda c: {n: ok for n, ok, _ in vet.checks(vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"centroid": c})}["centroid"]
@@ -101,7 +106,15 @@ EBS = {  # TOIs dispositioned as eclipsing binaries (TFOPWG: FP)
     "273996323-tce-10943": (273996323, 10.9434, 2309.85, 3.666),  # HD 109667, B7IV/V
     "378579330-tce-2640": (378579330, 2.6399, 3610.63, 3.832),  # O9.5V
     "229676401-tce-604": (229676401, 0.603764, 3286.16, 1.115),  # 1040 ppm out-of-eclipse modulation at twice the period
+    # pipeline candidates that agent reviews showed to be stellar variability or impossible orbits
+    "367838785-tce-316": (367838785, 0.315718, 1683.39, 0.64),  # third harmonic of a 0.947 d A-star wave; a/R* 1.02
+    "34854440-tce-409": (34854440, 0.409307, 2447.75, 1.663),  # M dwarf: dip 2.3x longer than any transit at its density
+    "391927730-tce-3780": (391927730, 3.7802, 1326.98, 9.53),  # gamma Dor-like wave; 2.2x the longest transit
+    "69023981-tce-212": (69023981, 0.212009, 2500.34, 0.484),  # 5.09 h around a 1.66 R_sun A star: a/R* 1.13
+    "219812966-tce-694": (219812966, 0.69357, 1683.59, 2.413),  # hybrid pulsator subgiant: a/R* 1.19
 }
+# known gaps (reviews: stellar variability), caught only by the recorded-not-judged wave() measure:
+# 150166711-tce-486 (wave halves between sectors), 367529484-tce-326 (active M dwarf rotation)
 CATALOGUED_EBS = {  # pipeline candidates that agent reviews showed to be listed EBs; the catalog cross-match must reject them
     "371165722-tce-2250": (371165722, 2.25029),
     "132022468-tce-1859": (132022468, 1.85921),
@@ -115,6 +128,9 @@ CATALOGUED_EBS = {  # pipeline candidates that agent reviews showed to be listed
     "298734952-tce-414": (298734952, 0.413592),  # 10.9 km/s
     "337129672-tce-12277": (337129672, 12.2769),  # 5.1 km/s (TOI-4635, TFOP SB1)
     "6895773-tce-7303": (6895773, 7.30302),  # 13.6 km/s (reviewer: unsure, RUWE 5.2)
+    # an RR Lyrae a few pixels away, leaking into SPOC's background estimate
+    "98178510-tce-487": (98178510, 0.487413),  # V0753 Sco at 86"
+    "77359396-tce-504": (77359396, 0.504257),  # ASAS J044850-3728.4 at 99"
 }
 
 
@@ -141,7 +157,7 @@ def online():
     for name, tic, p in (("TOI-1708.01, catalogued period 0.25% off", 241173474, 11.47023), ("TOI-4635 at a quarter of its period", 337129672, 12.2769)):
         assert any(vet.known_match(kp, p) for _, kp in known.get(tic, [])), name
     for name, (tic, p) in CATALOGUED_EBS.items():
-        _, _, _, pos, source = vet.star(tic)
+        pos, source = vet.star(tic)[3:5]
         eb = vet.known_eb(tic, *pos, p, source)
         print(name, "catalogued EB:", eb)
         assert eb, name

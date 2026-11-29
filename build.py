@@ -20,12 +20,15 @@ def status(c, known):
     return "confirmed" if "confirmed" in hits else "TOI" if hits else "candidate"
 
 
-def reason(failed, eb=False):
-    """One label for why a signal is not a new planet; a weak signal makes the binary/blend checks meaningless, so it wins."""
+def reason(failed, known=None):
+    """One label for why a signal is not a new planet; a weak signal makes the other checks meaningless, so it wins."""
     if "known" in failed:
-        return "Catalogued eclipsing binary" if eb else "Already known"
+        kind = (known or {}).get("kind") or ("eb" if (known or {}).get("eb") else None)
+        return {"eb": "Catalogued eclipsing binary", "variable": "Nearby variable star", "companion": "Stellar companion (Gaia)"}.get(kind, "Already known")
     if {"signal", "transits"} & set(failed):
         return "No significant transit"
+    if {"orbit size", "duration"} & set(failed):
+        return "Impossible orbit"
     if "centroid" in failed:
         return "Blend (neighbouring star)"
     return "Eclipsing binary"
@@ -114,7 +117,7 @@ def main():
     checked = sorted(load("checked"), key=lambda c: c["checked"], reverse=True)
     for c in checked:
         c["status"] = "ruled out"
-        c["reason"] = reason(c["vet"].get("failed", []), c["vet"].get("known", {}).get("eb", False))
+        c["reason"] = reason(c["vet"].get("failed", []), c["vet"].get("known"))
     n_checked, n_accepted = Counter(c["handle"] for c in checked + cands), Counter(c["handle"] for c in cands)
     n_reviews = Counter(r["handle"] for rs in reviews.values() for r in rs)
     contributors = sorted(n_checked | n_reviews, key=lambda h: (-n_reviews[h], -n_accepted[h], -n_checked[h], h))

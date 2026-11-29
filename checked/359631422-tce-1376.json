@@ -1,0 +1,22 @@
+{
+  "tic": 359631422,
+  "period_days": 1.37623,
+  "t0_btjd": 3286.0,
+  "duration_hours": 5.39,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00359631422-02 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX MNIC V137 (EA+UV)",
+      "period_days": 1.376155,
+      "eb": true
+    },
+    "ra": 280.177468,
+    "dec": 57.586442
+  }
+}
