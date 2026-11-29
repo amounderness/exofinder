@@ -1,0 +1,22 @@
+{
+  "tic": 381950094,
+  "period_days": 0.533997,
+  "t0_btjd": 1354.46,
+  "duration_hours": 2.0,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00381950094-01 (run tess2018206190142-s0001-s0013), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX AP Dor (EW, catalogued period 0.427187 d)",
+      "period_days": 0.427187,
+      "eb": true
+    },
+    "ra": 76.687883,
+    "dec": -59.05096
+  }
+}

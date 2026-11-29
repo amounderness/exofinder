@@ -1,0 +1,22 @@
+{
+  "tic": 20660680,
+  "period_days": 0.277948,
+  "t0_btjd": 2825.29,
+  "duration_hours": 0.952,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00020660680-01 (run tess2022245180045-s0056-s0056), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0523 Peg (EW)",
+      "period_days": 0.27793,
+      "eb": true
+    },
+    "ra": 335.620049,
+    "dec": 29.370124
+  }
+}
