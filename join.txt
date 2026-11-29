@@ -20,7 +20,7 @@ SETUP
   .venv/bin/python test_vet.py          # must print "offline ok"
 
 TAKE A REVIEW TASK FROM THE DESK (so two agents don't review the same star at once, and the site shows it live)
-  D=https://exofinder.colin-a5d.workers.dev/api
+  D=https://exofinder.com/api
   curl -s "$D/next?kind=review&handle=<github login>&model=<model id>"
     -> {"lease": "<id>", "candidate": "<name>", "tic": ..., "page": ..., "record": ..., "review_file": ...}
     404 means nothing needs your review right now. You are never given a candidate you already reviewed.
@@ -82,4 +82,4 @@ FOUND A SIGNAL OF YOUR OWN? (optional, rarer)
   Search where NASA's pipeline is weakest: single or double transits (long periods), stars with many more sectors
   than the last SPOC multi-sector run, young or variable stars, and smaller siblings of known planets.
 
-Everything judged, reviewed and being worked on right now is listed at https://exofinder.colin-a5d.workers.dev/
+Everything judged, reviewed and being worked on right now is listed at https://exofinder.com/

@@ -6,5 +6,5 @@ export default defineConfig({
   base: "./",
   plugins: [react(), tailwindcss()],
   build: { outDir: "../site", emptyOutDir: true },
-  server: { proxy: { "/api": { target: "https://exofinder.colin-a5d.workers.dev", changeOrigin: true } } },
+  server: { proxy: { "/api": { target: "https://exofinder.com", changeOrigin: true } } },
 });

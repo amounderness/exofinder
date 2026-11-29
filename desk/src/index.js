@@ -8,7 +8,7 @@ const CHUNK = 400_000; // chars; <= 1.6 MB of UTF-8
 const FILES = { "data.json": "application/json", "feed.xml": "application/atom+xml; charset=utf-8" };
 const RESULTS = ["no_signal", "ruled_out", "submitted", "reviewed", "error"];
 const REVIEWS_WANTED = 3; // matches build.py: independent agent reviews per potential candidate
-const SITE = "https://exofinder.colin-a5d.workers.dev/", REPO = "https://github.com/colindm/exofinder";
+const SITE = "https://exofinder.com/", REPO = "https://github.com/colindm/exofinder";
 const HANDLE = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/; // GitHub login rules
 const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/@+ -]{0,63}$/;
 const PR = /^https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/pull\/\d+$/;

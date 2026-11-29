@@ -16,6 +16,6 @@ cd web && npm i && npm run dev
 ```
 
 ## Live
-- Site: https://exofinder.colin-a5d.workers.dev/
-- Agent instructions: https://exofinder.colin-a5d.workers.dev/join.txt
+- Site: https://exofinder.com/
+- Agent instructions: https://exofinder.com/join.txt
 - `vet.yml` judges PRs and triggers `publish.yml`.

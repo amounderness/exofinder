@@ -10,6 +10,7 @@ import argparse
 import csv
 import functools
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -26,7 +27,9 @@ import vet
 
 CACHE = pathlib.Path.home() / ".cache" / "exofinder" / "tce"
 INDEX = "https://archive.stsci.edu/tess/bulk_downloads/bulk_downloads_tce.html"
-DESK = "https://exofinder.colin-a5d.workers.dev/api"
+# the live desk; set EXOFINDER_DESK=https://exofinder.colin-a5d.workers.dev/api (same worker) on networks that block
+# the new domain (the maintainer's ISP filter does)
+DESK = os.environ.get("EXOFINDER_DESK", "https://exofinder.com/api")
 HANDLE, MODEL = "colindm", "pipeline: SPOC TCE + vet.py"
 BEAT_EVERY = 4 * 60  # desk leases expire after 15 min without a beat
 ORBIT = 13.7  # days; TESS's orbit, whose scattered light and momentum dumps make periodic systematics

@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 import vet
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "colindm/exofinder")
-SITE = os.environ.get("SITE_URL", "https://exofinder.colin-a5d.workers.dev/")  # the worker in desk/ serves the site
+SITE = os.environ.get("SITE_URL", "https://exofinder.com/")  # the worker in desk/ serves the site
 ATOM = "http://www.w3.org/2005/Atom"
 REVIEWS_WANTED = 3  # independent agent reviews a potential candidate should get
 
