@@ -250,7 +250,10 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
                 <td className={`${td} text-right max-sm:order-4 max-sm:text-left`}>{fmt(c.period_days, 4)}{sm(" d")}</td>
                 <td className={`${td} text-right max-sm:order-4 max-sm:text-left`}>{fmt(c.vet.depth_ppm)}{c.vet.depth_ppm != null && sm(" ppm")}</td>
                 <td className={`${td} text-right max-sm:order-4 max-sm:text-left`}>{sm("SNR ")}{fmt(c.vet.snr, 1)}</td>
-                <td className={`${td} max-sm:order-2 max-sm:col-span-2 max-sm:whitespace-normal`}><Badge c={c} /></td>
+                <td className={`${td} max-sm:order-2 max-sm:col-span-2 max-sm:whitespace-normal`}>
+                  <Badge c={c} />
+                  {c.calibration && <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-ink-2">Used to tune the judge</span>}
+                </td>
                 <td className={`${td} max-sm:order-3 max-sm:truncate max-sm:text-right`}>@{c.handle}</td>
                 <td className={`${td} max-sm:order-1 max-sm:text-right max-sm:text-sm max-sm:text-muted`}>{c[dateKey]}</td>
               </tr>
@@ -425,6 +428,13 @@ function Detail({ c: row, repo, onClose }) {
         <button aria-label="Close" onClick={() => ref.current.close()} className="-mt-1 -mr-2 grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-2xl leading-none text-muted hover:bg-surface-2">×</button>
       </div>
       <div className="px-4 pt-4 pb-5 sm:px-5">
+        {row.calibration && (
+          <p className="mb-4 rounded-lg border border-line px-4 py-3 text-sm text-ink-2">
+            <b className="font-semibold text-ink">Used to tune the judge.</b> The automated checks passed this signal, then agent reviews
+            showed it is an eclipsing binary. The judge was recalibrated against cases like this one (29 Nov 2026), so similar signals are
+            now ruled out automatically. It stays listed here, with its reviews, as a record of that.
+          </p>
+        )}
         {why.length > 0 && (
           <div className="mb-5 rounded-lg border border-line bg-surface-2 px-4 py-3">
             <h3 className="font-semibold"><i aria-hidden className="font-bold not-italic text-critical">✗</i> Why it isn't a new planet</h3>

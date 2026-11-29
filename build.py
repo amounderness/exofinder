@@ -31,6 +31,10 @@ def reason(failed, eb=False):
     return "Eclipsing binary"
 
 
+# records the judge was tuned on: agent reviews showed each was an eclipsing binary the judge had passed, and
+# vet.py was recalibrated against them (commit c2019d9, 2026-11-29). Add ids here when a tuning round uses records.
+CALIBRATION = {"candidates/120258315-tce-2912", "candidates/132022468-tce-1859", "candidates/141428309-tce-54525",
+               "candidates/265353588-tce-2227", "candidates/298734952-tce-414", "candidates/371165722-tce-2250"}
 SUMMARY = ("depth_ppm", "snr", "n_transits", "failed", "known")  # what the tables need; the rest is fetched per record
 
 
@@ -42,6 +46,8 @@ def load(folder):
         c = json.loads(f.read_text())
         c["id"] = f"{folder}/{f.stem}"
         c["vet"] = {k: c["vet"][k] for k in SUMMARY if k in c["vet"]}
+        if c["id"] in CALIBRATION:
+            c["calibration"] = True
         c.pop("checks", None)
         out.append(c)
     return out
