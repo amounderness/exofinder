@@ -1,0 +1,20 @@
+{
+  "tic": 74107579,
+  "period_days": 0.314776,
+  "t0_btjd": 2362.02,
+  "duration_hours": 0.392,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00074107579-01 (run tess2021147062104-s0039-s0039), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0535 Ara (EW)",
+      "period_days": 0.62930098,
+      "eb": true
+    }
+  }
+}
