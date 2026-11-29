@@ -9,7 +9,7 @@ import numpy as np
 import vet
 
 
-def synthetic(depth=2000e-6, period=3.3, t0=1500.0, dur=0.1, odd_depth=None, secondary=0.0, seed=0, sec_phase=0.5, v=False):
+def synthetic(depth=2000e-6, period=3.3, t0=1500.0, dur=0.1, odd_depth=None, secondary=0.0, seed=0, sec_phase=0.5, v=False, mod=0.0):
     rng = np.random.default_rng(seed)
     time = np.concatenate([np.arange(s, s + 27, 2 / 1440) for s in (1490, 1520, 1550)])
     flux = 1 + rng.normal(0, 1000e-6, time.size)
@@ -19,6 +19,7 @@ def synthetic(depth=2000e-6, period=3.3, t0=1500.0, dur=0.1, odd_depth=None, sec
     prof = 1 - np.abs(phase[intr]) / (dur / period / 2) if v else 1
     flux[intr] -= prof * np.where(epoch[intr] % 2 == 1, odd_depth if odd_depth is not None else depth, depth)
     flux[np.abs((phase - sec_phase + 0.5) % 1 - 0.5) < dur / period / 2] -= secondary
+    flux += mod * np.cos(np.pi * (time - t0) / period)  # out-of-eclipse variability at twice the period
     return time, flux
 
 
@@ -40,6 +41,8 @@ def offline():
     assert verdict(*synthetic(secondary=10e-6))["secondary"]  # faint secondary a planet could make
     assert not verdict(*synthetic(secondary=1000e-6, sec_phase=0.38))["eccentric secondary"]  # eccentric EB
     assert verdict(*synthetic(secondary=10e-6, sec_phase=0.38))["eccentric secondary"]
+    two = lambda **k: {n: ok for n, ok, _ in vet.checks(vet.measure(*synthetic(period=1.1, **k), 1.1, 1500.0, 0.1) | vet.modulation(*synthetic(period=1.1, **k), 1.1, 1500.0, 0.1))}
+    assert two()["orbit at 2P"] and not two(mod=300e-6)["orbit at 2P"]  # EB whose orbit is twice the transit period
     big = vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"rp_rearth": 30.0, "rstar": 2.0}
     assert not {n: ok for n, ok, _ in vet.checks(big)}["radius"]  # too big to be a planet
     cen = lambda c: {n: ok for n, ok, _ in vet.checks(vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"centroid": c})}["centroid"]
@@ -47,6 +50,7 @@ def offline():
     assert cen({"offset_arcsec": 7.9, "offset_sigma": 22.1, "sectors": 4})  # TOI-270 d: real, within half a pixel
     assert cen({"offset_arcsec": 30.0, "offset_sigma": 1.0, "sectors": 1})  # far but not significant
     assert cen({"skipped": "saturated star"})
+    assert abs(vet.sb_radius(4.67, 100.0, 5772) - 1) < 0.02  # the Sun at 10 pc
     assert vet.same_signal(3.3, 6.6) and vet.same_signal(3.3, 3.305) and not vet.same_signal(3.3, 4.1)
     assert not vet.same_signal(5.66048, 11.3797)  # TOI-270 c/d: near 2:1 resonance is a real planet, not an alias
     ok = {"tic": 1, "period_days": 3.3, "t0_btjd": 1500, "duration_hours": 2.4}
@@ -93,6 +97,10 @@ EBS = {  # TOIs dispositioned as eclipsing binaries (TFOPWG: FP)
     # pipeline candidates that agent reviews showed to be EBs
     "141428309-tce-54525": (141428309, 54.5247, 2040.82, 8.236),  # TCE is the secondary; primary at phase 0.507
     "120258315-tce-2912": (120258315, 2.91154, 1685.35, 4.501),  # V0542 Lyr: 5.7 R_Jup with Gaia's radius (no TIC radius)
+    # no TIC or FLAME radius: Stefan-Boltzmann from Gaia parallax, G and colour
+    "273996323-tce-10943": (273996323, 10.9434, 2309.85, 3.666),  # HD 109667, B7IV/V
+    "378579330-tce-2640": (378579330, 2.6399, 3610.63, 3.832),  # O9.5V
+    "229676401-tce-604": (229676401, 0.603764, 3286.16, 1.115),  # 1040 ppm out-of-eclipse modulation at twice the period
 }
 CATALOGUED_EBS = {  # pipeline candidates that agent reviews showed to be listed EBs; the catalog cross-match must reject them
     "371165722-tce-2250": (371165722, 2.25029),
@@ -102,6 +110,11 @@ CATALOGUED_EBS = {  # pipeline candidates that agent reviews showed to be listed
     "273996323-tce-10943": (273996323, 10.9431),  # HD 109667, TESS OBA-type EB catalog
     "378579330-tce-2640": (378579330, 2.639601),  # VSX EA at 0" whose catalogued period (18.83 d) is wrong
     "120258315-tce-2912": (120258315, 2.91154),  # V0542 Lyr at twice the period
+    # Gaia DR3 RV scatter far above any planet's K, no orbit solved
+    "257217518-tce-37247": (257217518, 37.2473),  # 6.8 km/s
+    "298734952-tce-414": (298734952, 0.413592),  # 10.9 km/s
+    "337129672-tce-12277": (337129672, 12.2769),  # 5.1 km/s (TOI-4635, TFOP SB1)
+    "6895773-tce-7303": (6895773, 7.30302),  # 13.6 km/s (reviewer: unsure, RUWE 5.2)
 }
 
 
