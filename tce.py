@@ -43,6 +43,7 @@ MAX_OFFSET_SIGMA = 3.0  # ... when significant: flags 73% of TOI-labelled neighb
 MAX_RADIUS_EARTH = vet.MAX_RADIUS_EARTH  # tce_prad: 2 R_Jup
 MAX_DEPTH_PPM = 30000  # tce_depth: ~3%; deeper than any hot Jupiter on a dwarf, EB-dominated
 MAX_FAP = 1e-12  # boot_fap: bootstrap false alarm probability
+MAX_SIBLING = 0.1  # a same-period TCE at another phase deeper than this fraction: a binary's other eclipse (sibling_ratios)
 
 
 def cuts(r):
@@ -59,6 +60,7 @@ def cuts(r):
         "radius": not n("tce_prad") > MAX_RADIUS_EARTH,
         "depth": not n("tce_depth") > MAX_DEPTH_PPM,
         "fap": not n("boot_fap") > MAX_FAP,
+        "sibling": not r.get("sibling", 0) > MAX_SIBLING,
     }
 
 
@@ -97,17 +99,39 @@ def span(name):
     return a, b
 
 
+def sibling_ratios(rows):
+    """Per row: depth of the deepest other TCE on the same star in the same run with the same period but at a different
+    phase, relative to this one. That pattern is a binary's other eclipse (primary/secondary); a planet's occultation is
+    a few % of its transit. Over all runs, > MAX_SIBLING flags 44% of TESS-EB-catalog TCEs and 0.8% of confirmed planets'."""
+    out = []
+    for a in rows:
+        pa, ta, da = num(a, "tce_period"), num(a, "tce_time0bt"), num(a, "tce_duration") / 24
+        best = 0.0
+        for b in rows if num(a, "tce_depth") > 0 else []:  # a failed fit fails the "fit" cut anyway
+            pb, tb, db = num(b, "tce_period"), num(b, "tce_time0bt"), num(b, "tce_duration") / 24
+            if b is a or not abs(pa / pb - 1) < vet.PERIOD_TOL:
+                continue
+            ph = (tb - ta) / pa % 1
+            if min(ph, 1 - ph) * pa > 2 * max(da, db):
+                best = max(best, num(b, "tce_depth") / num(a, "tce_depth"))
+        out.append(best)
+    return out
+
+
 def signals():
     """One row per physical signal: the same TIC + period across runs keeps the run with the most sectors, then the newest."""
     best = {}
     for f in sorted(CACHE.glob("*_dvr-tcestats.csv")):
         a, b = span(f.name)
+        per_star = {}
         with open(f) as fh:
             for row in csv.DictReader(line for line in fh if not line.startswith("#")):
-                tic, p = int(row["ticid"]), num(row, "tce_period")
-                if not p > 0:
-                    continue
-                row |= {"run": f.name, "rank": (b - a, b)}
+                if num(row, "tce_period") > 0:
+                    per_star.setdefault(int(row["ticid"]), []).append(row)
+        for tic, rows in per_star.items():
+            for row, sib in zip(rows, sibling_ratios(rows)):
+                p = num(row, "tce_period")
+                row |= {"run": f.name, "rank": (b - a, b), "sibling": sib}
                 group = best.setdefault(tic, [])
                 same = [i for i, r in enumerate(group) if vet.same_signal(num(r, "tce_period"), p)]
                 if not same:
