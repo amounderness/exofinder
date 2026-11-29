@@ -105,7 +105,8 @@ def span(name):
 def sibling_ratios(rows):
     """Per row: depth of the deepest other TCE on the same star in the same run with the same period but at a different
     phase, relative to this one. That pattern is a binary's other eclipse (primary/secondary); a planet's occultation is
-    a few % of its transit. Over all runs, > MAX_SIBLING flags 44% of TESS-EB-catalog TCEs and 0.8% of confirmed planets'."""
+    a few % of its transit. Over all runs, > MAX_SIBLING flags 51% of catalogued-EB TCEs and 0.9% of confirmed planets'
+    (requiring the dips not to overlap; the earlier "2 durations apart" missed 391927730 at 22.3 h vs 25.4 h)."""
     out = []
     for a in rows:
         pa, ta, da = num(a, "tce_period"), num(a, "tce_time0bt"), num(a, "tce_duration") / 24
@@ -115,7 +116,7 @@ def sibling_ratios(rows):
             if b is a or not abs(pa / pb - 1) < vet.PERIOD_TOL:
                 continue
             ph = (tb - ta) / pa % 1
-            if min(ph, 1 - ph) * pa > 2 * max(da, db):
+            if min(ph, 1 - ph) * pa > (da + db) / 2:  # the two dips don't overlap
                 best = max(best, num(b, "tce_depth") / num(a, "tce_depth"))
         out.append(best)
     return out
