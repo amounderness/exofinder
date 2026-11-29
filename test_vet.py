@@ -27,6 +27,8 @@ def offline():
     assert all(planet.values()), planet
     m = vet.measure(*synthetic(), 3.3, 1500.0, 0.1)
     assert abs(m["depth_ppm"] - 2000) < 100, m
+    o = {round(x, 3): y for x, y in vet.orbit(*synthetic(secondary=1000e-6), 3.3, 1500.0)}
+    assert o[min(o, key=abs)] < -1500 and o[min(o, key=lambda x: abs(x - 0.5))] < -500, o  # transit at 0, secondary at 0.5
     f = vet.fold(*synthetic(), 3.3, 1500.0, 0.1)
     assert len(f) == 60 and min(y for _, y in f) < -1500 and abs(f[0][1]) < 300, f  # dip in the middle, flat edges
     assert not verdict(*synthetic(), period=3.7)["signal"]  # wrong period folds noise

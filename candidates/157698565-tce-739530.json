@@ -273,6 +273,116 @@
       "offset_sigma": 3.5,
       "sectors": 3
     },
-    "failed": []
-  }
+    "failed": [],
+    "orbit": [
+      [
+        -0.0625,
+        -8
+      ],
+      [
+        -0.0575,
+        -12
+      ],
+      [
+        -0.0525,
+        -8
+      ],
+      [
+        -0.0475,
+        26
+      ],
+      [
+        -0.0425,
+        1
+      ],
+      [
+        -0.0375,
+        7
+      ],
+      [
+        -0.0325,
+        1
+      ],
+      [
+        -0.0275,
+        -4
+      ],
+      [
+        -0.0225,
+        -4
+      ],
+      [
+        -0.0175,
+        2
+      ],
+      [
+        -0.0125,
+        -1
+      ],
+      [
+        -0.0075,
+        -6
+      ],
+      [
+        -0.0025,
+        -239
+      ],
+      [
+        0.0025,
+        -280
+      ],
+      [
+        0.0075,
+        -5
+      ],
+      [
+        0.0125,
+        0
+      ],
+      [
+        0.0175,
+        7
+      ],
+      [
+        0.0225,
+        -12
+      ],
+      [
+        0.0275,
+        52
+      ]
+    ]
+  },
+  "checks": [
+    {
+      "name": "signal",
+      "ok": true,
+      "detail": "SNR 178.45 (need >= 7.1), depth 6402.1 ppm"
+    },
+    {
+      "name": "transits",
+      "ok": true,
+      "detail": "3 covered (need >= 3)"
+    },
+    {
+      "name": "odd/even",
+      "ok": true,
+      "detail": "depths differ by 1.19 sigma, 0.014 of depth (fails if >= 4.0 sigma and >= 0.1); EB at 2x period?"
+    },
+    {
+      "name": "secondary",
+      "ok": true,
+      "detail": "phase 0.5: SNR 0.0, 0.0 ppm, implied albedo 0.0 (fails if SNR >= 3.0 and albedo > 1.0)"
+    },
+    {
+      "name": "radius",
+      "ok": true,
+      "detail": "9.3 Earth radii for a 1.07 R_sun star (need <= 22.4, 2 R_Jup)"
+    },
+    {
+      "name": "centroid",
+      "ok": true,
+      "detail": "dimming source 4.1\" from the target (3.5 sigma, 3 sectors; fails if > 10.5\" and >= 3.0 sigma): blend from a neighbouring star?"
+    }
+  ]
 }

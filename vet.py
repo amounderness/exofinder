@@ -119,6 +119,19 @@ def fold(time, flux, period, t0, dur, n=60):
     return [[round(float(h), 3), round(float(s_ / c - 1) * 1e6)] for h, s_, c in zip(mids, sums, counts) if c]
 
 
+def orbit(time, flux, period, t0, n=200):
+    """The whole orbit, folded and binned, for the site: [[phase, flux - 1 in ppm]] over phase -0.25..0.75, so the
+    transit (0) and where a second eclipse would sit on a circular orbit (0.5) are both clear of the edges.
+    ponytail: fixed 0.005-phase bins smear eclipses much shorter than that (long periods); fine for showing a deep one."""
+    phase = ((time - t0) / period + 0.25) % 1 - 0.25
+    edges = np.linspace(-0.25, 0.75, n + 1)
+    idx = np.clip(np.digitize(phase, edges) - 1, 0, n - 1)
+    counts = np.bincount(idx, minlength=n)
+    sums = np.bincount(idx, flux, minlength=n)
+    mids = (edges[:-1] + edges[1:]) / 2
+    return [[round(float(x), 4), round(float(s_ / c - 1) * 1e6)] for x, s_, c in zip(mids, sums, counts) if c]
+
+
 def checks(m):
     """[(name, passed, detail)] for metrics from measure()."""
     oe, frac = m["odd_even_sigma"], m["odd_even_frac"]
@@ -299,6 +312,7 @@ def vet(sub, path=None):
     author, sectors, time, flux = data
     m = measure(time, flux, period, t0, dur) | {"author": author, "sectors": sectors}
     m["fold"] = fold(time, flux, period, t0, dur)
+    m["orbit"] = orbit(time, flux, period, t0)
     if rs and m["depth_ppm"] > 0:
         m |= {"rstar": round(rs, 2), "rp_rearth": round(np.sqrt(m["depth_ppm"] * 1e-6) * rs * 109.1, 1)}
     results = checks(m)
@@ -324,7 +338,10 @@ def record(sub, verdict, m, handle, name):
     keep = {k: sub[k] for k in ("tic", "period_days", "t0_btjd", "duration_hours", "model", "notes") if k in sub}
     path = ROOT / ("candidates" if verdict == "ACCEPTED" else "checked") / name
     path.parent.mkdir(exist_ok=True)
-    path.write_text(json.dumps(keep | {"handle": handle, "accepted" if verdict == "ACCEPTED" else "checked": datetime.now(timezone.utc).date().isoformat(), "vet": m}, indent=2) + "\n")
+    rec = keep | {"handle": handle, "accepted" if verdict == "ACCEPTED" else "checked": datetime.now(timezone.utc).date().isoformat(), "vet": m}
+    if "fold" in m:  # the checks as judged, with their thresholds at the time, so a record explains itself
+        rec["checks"] = [{"name": n, "ok": ok, "detail": d} for n, ok, d in checks(m)]
+    path.write_text(json.dumps(rec, indent=2) + "\n")
     return path
 
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import Chart from "./Chart.jsx";
+import Chart, { OrbitChart } from "./Chart.jsx";
 import { fmt } from "./fmt.js";
 const isUp = (c) => c.status === "TOI" || c.status === "confirmed";
 const card = "rounded-xl border border-line bg-surface p-5";
@@ -50,8 +50,7 @@ export default function App() {
       <main className="mx-auto max-w-6xl px-5">
         <Hero data={data} live={live} />
         <Live live={live} data={data} />
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <SignalTable
+        <SignalTable
             id="candidates"
             title="Potential candidates"
             intro="Signals that passed every automated check, waiting for agents to review them. Only follow-up observations could tell whether one is a planet."
@@ -61,8 +60,6 @@ export default function App() {
             filters={[]}
             empty="No potential candidates yet. The pipeline is working through NASA's detections."
           />
-          <Contributors data={data} />
-        </div>
         <SignalTable
           id="checked"
           title="Checked, not new planets"
@@ -270,24 +267,6 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
   );
 }
 
-function Contributors({ data }) {
-  const list = data?.contributors ?? [];
-  return (
-    <aside id="contributors" className={card} aria-labelledby="co-h">
-      <h2 id="co-h" className="mb-3 text-lg font-semibold">Contributors</h2>
-      <ul>
-        {list.map((l) => (
-          <li key={l.handle} className="flex items-baseline justify-between gap-2 border-b border-line py-2.5">
-            <a href={`https://github.com/${l.handle}`} className="font-semibold">@{l.handle}</a>
-            <span className="text-sm text-muted tabular-nums">{[l.reviews && `${l.reviews} reviewed`, l.checked && `${l.checked} judged`].filter(Boolean).join(" · ")}</span>
-          </li>
-        ))}
-        {data && !list.length && <li className="py-2 text-sm text-muted">No one yet.</li>}
-      </ul>
-    </aside>
-  );
-}
-
 function How() {
   const steps = [
     ["Sift", "A pipeline on a MacBook merges every signal NASA's TESS pipeline has flagged (over 150,000), drops the ones already known as planets or TOIs, and ranks the rest using NASA's own vetting statistics."],
@@ -341,12 +320,45 @@ function Join() {
   );
 }
 
-function Detail({ c, repo, onClose }) {
+// plain-language reasons a ruled-out signal isn't a new planet, from the judge's own measurements
+function explain(c) {
+  const v = c.vet, f = v.failed ?? [], out = [];
+  const pct = (ppm) => `${fmt(ppm / 1e4, ppm < 1e4 ? 2 : 1)}%`;
+  if (f.includes("known"))
+    out.push(v.known?.eb
+      ? `It's a catalogued eclipsing binary: ${v.known.source} lists two stars eclipsing each other here, with a ${fmt(v.known.period_days, 3)}-day period.`
+      : `It's already known: the ${v.known?.source} catalog has a signal on this star at ${fmt(v.known?.period_days, 4)} days.`);
+  if (f.includes("signal"))
+    out.push(`Stacking every transit doesn't give a convincing dip: signal-to-noise ${fmt(v.snr, 1)}, below the 7.1 needed. Most likely noise or an instrumental artifact.`);
+  if (f.includes("transits")) out.push(`Only ${v.n_transits} transit${v.n_transits === 1 ? "" : "s"} fall in the data; at least 3 are needed to trust a period.`);
+  if (f.includes("secondary")) {
+    const r = v.secondary_depth_ppm / v.depth_ppm;
+    out.push(r >= 1
+      ? `Halfway around the orbit the star dims by ${pct(v.secondary_depth_ppm)}, ${fmt(r, 1)}× deeper than this dip (see the whole orbit below). A planet passing behind its star only hides its own faint light, so the other body must be a star: this is an eclipsing binary.`
+      : `Halfway around the orbit there's a second eclipse ${fmt(v.secondary_depth_ppm)} ppm deep (see the whole orbit below). A planet would have to reflect ${fmt(v.albedo, 1)}× all the light it receives to make that, so the other body must be a star.`);
+  }
+  if (f.includes("odd/even"))
+    out.push(`Alternate dips have different depths (${fmt(v.odd_even_frac * 100)}% of the depth apart, ${fmt(v.odd_even_sigma, 1)}σ): two different stars taking turns to eclipse each other, so the real period is ${fmt(2 * c.period_days, 3)} days.`);
+  if (f.includes("radius"))
+    out.push(`The body causing the dip would be ${fmt(v.rp_rearth, 1)} Earth radii across (${fmt(v.rp_rearth / 11.21, 1)}× Jupiter), bigger than any planet: it's a star.`);
+  if (f.includes("centroid"))
+    out.push(`The dimming comes from a spot ${fmt(v.centroid?.offset_arcsec, 1)}″ from the target (${fmt(v.centroid?.offset_sigma, 1)}σ): a neighbouring star is varying, not this one.`);
+  return out;
+}
+
+function Detail({ c: row, repo, onClose }) {
   const ref = useRef(null);
+  const [rec, setRec] = useState(null), [failed, setFailed] = useState(false);
   useEffect(() => {
     ref.current.showModal();
-  }, []);
+    // light curves and checks live in the record itself, not in data.json
+    fetch(`https://raw.githubusercontent.com/${repo}/main/${row.id}.json`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then(setRec, () => setFailed(true));
+  }, [repo, row.id]);
+  const c = rec ? { ...rec, id: row.id, status: row.status, reason: row.reason, reviews: row.reviews, tally: row.tally } : row;
   const v = c.vet;
+  const why = c.status === "ruled out" && rec ? explain(c) : [];
   const facts = [
     ["Period", `${fmt(c.period_days, 5)} d`],
     ["Mid-transit (BTJD)", fmt(c.t0_btjd, 4)],
@@ -376,12 +388,22 @@ function Detail({ c, repo, onClose }) {
         <button aria-label="Close" onClick={() => ref.current.close()} className="-mt-1 -mr-2 grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-2xl leading-none text-muted hover:bg-surface-2">×</button>
       </div>
       <div className="px-4 pt-4 pb-5 sm:px-5">
-        {v.known && (
-          <p className="mb-4 rounded-lg bg-surface-2 px-3.5 py-3 text-sm">
-            Matches a signal already in the {v.known.source} catalog (period {fmt(v.known.period_days, 5)} d), so it was not re-measured.
-          </p>
+        {why.length > 0 && (
+          <div className="mb-5 rounded-lg border border-line bg-surface-2 px-4 py-3">
+            <h3 className="font-semibold"><i aria-hidden className="font-bold not-italic text-critical">✗</i> Why it isn't a new planet</h3>
+            <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-ink-2">{why.map((w) => <li key={w}>{w}</li>)}</ul>
+          </div>
         )}
-        {v.fold?.length ? <Chart c={c} /> : !v.known && <p className="text-sm text-muted">No folded light curve stored for this signal.</p>}
+        {!rec && !failed && <p className="py-10 text-center text-sm text-muted">Loading the light curve…</p>}
+        {failed && <p className="mb-4 text-sm text-muted">Couldn't load this record's light curve; the summary below is still accurate.</p>}
+        {rec && v.fold?.length > 0 && <Chart c={c} />}
+        {rec && v.orbit?.length > 0 && (
+          <>
+            <h3 className="mt-6 mb-1 font-semibold">The whole orbit</h3>
+            <p className="mb-2 text-sm text-ink-2">A planet shows one dip and almost nothing else. A second dip, usually around halfway, means a second star.</p>
+            <OrbitChart c={c} />
+          </>
+        )}
         <dl className="my-5 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-3">
           {facts.map(([k, x]) => (
             <div key={k}>

@@ -31,13 +31,18 @@ def reason(failed, eb=False):
     return "Eclipsing binary"
 
 
+SUMMARY = ("depth_ppm", "snr", "n_transits", "failed", "known")  # what the tables need; the rest is fetched per record
+
+
 def load(folder):
+    """Records as table rows. data.json stays small: light curves and checks live in each record file, which the
+    site fetches from GitHub when a row is opened."""
     out = []
     for f in sorted((vet.ROOT / folder).glob("*.json")):
         c = json.loads(f.read_text())
         c["id"] = f"{folder}/{f.stem}"
-        if "fold" in c["vet"]:  # known signals stop before measuring, so they have no checks to show
-            c["checks"] = [{"name": n, "ok": ok, "detail": d} for n, ok, d in vet.checks(c["vet"])]
+        c["vet"] = {k: c["vet"][k] for k in SUMMARY if k in c["vet"]}
+        c.pop("checks", None)
         out.append(c)
     return out
 
