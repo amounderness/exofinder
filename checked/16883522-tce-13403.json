@@ -1,0 +1,23 @@
+{
+  "tic": 16883522,
+  "period_days": 13.4028,
+  "t0_btjd": 2702.56,
+  "duration_hours": 4.923,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00016883522-02 (run tess2019199201929-s0014-s0078), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX WHAT236 8825 (E, 0\" away)",
+      "period_days": 4.467224,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 232.89798,
+    "dec": 30.999224
+  }
+}

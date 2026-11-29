@@ -1,0 +1,23 @@
+{
+  "tic": 67707406,
+  "period_days": 0.504463,
+  "t0_btjd": 1956.09,
+  "duration_hours": 1.851,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00067707406-02 (run tess2020107065519-s0024-s0024), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-29",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX GS Boo (EA, catalogued period 1.25682 d)",
+      "period_days": 1.256816,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 225.123338,
+    "dec": 33.672809
+  }
+}
