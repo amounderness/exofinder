@@ -1,0 +1,23 @@
+{
+  "tic": 418292424,
+  "period_days": 22.0261,
+  "t0_btjd": 1817.56,
+  "duration_hours": 2.844,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00418292424-03 (run tess2019199201929-s0014-s0078), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX CU Cam (EA, catalogued period 3.3637 d)",
+      "period_days": 3.3637,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 55.649727,
+    "dec": 77.170404
+  }
+}

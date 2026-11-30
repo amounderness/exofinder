@@ -1,0 +1,23 @@
+{
+  "tic": 271352011,
+  "period_days": 1.08399,
+  "t0_btjd": 1683.47,
+  "duration_hours": 1.0,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00271352011-01 (run tess2019199201929-s0014-s0041), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX KID 08894630 (ELL, 0\" away: the star itself varies)",
+      "period_days": 1.083908,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 294.990135,
+    "dec": 45.12718
+  }
+}
