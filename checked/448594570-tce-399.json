@@ -1,0 +1,23 @@
+{
+  "tic": 448594570,
+  "period_days": 0.399485,
+  "t0_btjd": 2333.9,
+  "duration_hours": 0.505,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00448594570-01 (run tess2018206190142-s0001-s0065), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX HD 122831 (BCEP, 0\" away)",
+      "period_days": 0.1996795,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 211.756399,
+    "dec": -68.568757
+  }
+}
