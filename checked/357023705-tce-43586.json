@@ -1,0 +1,23 @@
+{
+  "tic": 357023705,
+  "period_days": 43.5859,
+  "t0_btjd": 1581.13,
+  "duration_hours": 1.568,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00357023705-05 (run tess2018206190142-s0001-s0065), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "Gaia DR3 RV scatter 16.74 km/s over 5 epochs (a planet at this period gives K <= 1.2)",
+      "period_days": 43.5859,
+      "eb": false,
+      "kind": "companion"
+    },
+    "ra": 135.851398,
+    "dec": -63.809181
+  }
+}

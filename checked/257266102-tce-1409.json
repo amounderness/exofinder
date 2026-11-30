@@ -1,0 +1,23 @@
+{
+  "tic": 257266102,
+  "period_days": 1.40874,
+  "t0_btjd": 2362.4,
+  "duration_hours": 1.477,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00257266102-03 (run tess2018206190142-s0001-s0096), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0906 Sco (EA/DM, catalogued period 2.78595 d)",
+      "period_days": 2.785955,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 268.478227,
+    "dec": -34.752719
+  }
+}
