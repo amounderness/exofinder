@@ -400,6 +400,8 @@ function explain(c) {
   }
   if (f.includes("odd/even"))
     out.push(`Every other dip is a different depth (${fmt(v.odd_even_frac * 100)}% apart, ${fmt(v.odd_even_sigma, 1)}σ). That's two stars taking turns to eclipse each other, and the real period is ${fmt(2 * c.period_days, 3)} days.`);
+  if (f.includes("red noise"))
+    out.push(`The light curve swings just as strongly at other points in the orbit (${fmt(v.dip_noise_snr, 1)} against the dip's ${fmt(v.snr, 1)}), so this dip doesn't stand out from the star's own variation or the instrument's noise.`);
   if (f.includes("orbit size"))
     out.push(`A planet with this period would orbit just ${fmt(v.a_rstar, 2)} star radii from the star's centre, skimming its surface. Nothing survives there, so it's two stars or the star itself.`);
   if (f.includes("duration"))

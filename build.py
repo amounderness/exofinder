@@ -29,6 +29,8 @@ def reason(failed, known=None):
         return "No significant transit"
     if {"orbit size", "duration"} & set(failed):
         return "Impossible orbit"
+    if "red noise" in failed:
+        return "Noise or systematics"
     if "centroid" in failed:
         return "Blend (neighbouring star)"
     return "Eclipsing binary"

@@ -43,9 +43,15 @@ def offline():
     assert verdict(*synthetic(secondary=10e-6, sec_phase=0.38))["eccentric secondary"]
     two = lambda **k: {n: ok for n, ok, _ in vet.checks(vet.measure(*synthetic(period=1.1, **k), 1.1, 1500.0, 0.1) | vet.modulation(*synthetic(period=1.1, **k), 1.1, 1500.0, 0.1))}
     assert two()["orbit at 2P"] and not two(mod=300e-6)["orbit at 2P"]  # EB whose orbit is twice the transit period
-    t_, f_ = synthetic(depth=0)  # wave() is recorded, not judged: removing the wave leaves a transit but erases a pulsation's trough
+    t_, f_ = synthetic(depth=0)  # removing the wave leaves a transit but erases a pulsation's trough
     assert vet.wave(*synthetic(), 3.3, 1500.0, 0.1)["wave_depth_left"] > 0.9
     assert vet.wave(t_, f_ - 1000e-6 * np.cos(2 * np.pi * (t_ - 1500.0) / 3.3), 3.3, 1500.0, 0.1)["wave_depth_left"] < 0.5
+    t_, f_ = synthetic()  # sector_depths() is recorded, not judged: a dip in only one of three sectors stands out
+    in_tr = np.abs(((t_ - 1500.0) / 3.3 + 0.5) % 1 - 0.5) < 0.1 / 3.3 / 2
+    sec = lambda f: vet.sector_depths(t_, f, (t_ - 1490) // 30, 3.3, 1500.0, 0.1)
+    assert sec(f_)["sector_ratio"] > 0.5 and sec(f_ + 2000e-6 * (in_tr & (t_ > 1520)))["sector_ratio"] < vet.SECTOR_RATIO
+    noisy = {n: ok for n, ok, _ in vet.checks(vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"dip_noise_snr": 99.0})}
+    assert not noisy["red noise"] and verdict(*synthetic())["red noise"]
     orb = lambda **k: {n: ok for n, ok, _ in vet.checks(vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"mstar": 1.0, "rstar": 1.0, "a_rstar": 10.0, "duration_factor": 1.0} | k)}
     assert orb()["orbit size"] and orb()["duration"] and not orb(a_rstar=1.1)["orbit size"] and not orb(duration_factor=2.3)["duration"]
     big = vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"rp_rearth": 30.0, "rstar": 2.0}
@@ -112,9 +118,16 @@ EBS = {  # TOIs dispositioned as eclipsing binaries (TFOPWG: FP)
     "391927730-tce-3780": (391927730, 3.7802, 1326.98, 9.53),  # gamma Dor-like wave; 2.2x the longest transit
     "69023981-tce-212": (69023981, 0.212009, 2500.34, 0.484),  # 5.09 h around a 1.66 R_sun A star: a/R* 1.13
     "219812966-tce-694": (219812966, 0.69357, 1683.59, 2.413),  # hybrid pulsator subgiant: a/R* 1.19
+    # variability and systematics the round-4 judge passed: noise at another phase as strong as the transit
+    "435280782-tce-504": (435280782, 0.504384, 2447.96, 1.058),  # M dwarf spots: no dip in S70/71
+    "233088466-tce-127924": (233088466, 127.924, 1772.64, 10.701),  # events on sector edges and orbit gaps
+    "294754396-tce-199842": (294754396, 199.842, 1499.46, 4.161),  # flaring spotted M dwarf, two of five epochs empty
 }
 # known gaps (reviews: stellar variability), caught only by the recorded-not-judged wave() measure:
-# 150166711-tce-486 (wave halves between sectors), 367529484-tce-326 (active M dwarf rotation)
+# 150166711-tce-486 (wave halves between sectors), 367529484-tce-326 (active M dwarf rotation), 125736426-tce-236 (Pleiades
+# M dwarf spots), 387510765-tce-2147 (F-star wave at P), 75315883-tce-1012 (A-star g-modes near 2/P, 3/P),
+# 462575057-tce-682 (gamma Dor mode at 1/P); and only by the recorded-not-judged sector_depths(): 233529474-tce-933 (gamma
+# Dor drifting against P, depth flips sign by S84), 237208500-tce-1496 (S74 only, a PDC artefact)
 CATALOGUED_EBS = {  # pipeline candidates that agent reviews showed to be listed EBs; the catalog cross-match must reject them
     "371165722-tce-2250": (371165722, 2.25029),
     "132022468-tce-1859": (132022468, 1.85921),

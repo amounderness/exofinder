@@ -13,12 +13,17 @@ import io
 import json
 import pathlib
 import re
+import socket
 import sys
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
 import numpy as np
+
+# astroquery downloads light curves with read timeout=None, so a stalled MAST connection hangs a worker (or a test run)
+# forever; every library here falls back to the socket default, so give it one
+socket.setdefaulttimeout(300)
 
 import centroid
 
@@ -52,6 +57,20 @@ MIN_CYCLES = 20  # of 2P in the data; with fewer, stellar rotation near 2P can't
 WAVE_HARMONICS = 4  # 6 extrapolates wildly into the masked transit, 2-3 can't follow a pulsation's shape
 MAX_WAVE_FACTOR = 0.5  # out-of-transit wave (peak to peak) at least half the depth...
 MIN_DEPTH_LEFT = 0.5  # ...and less than half the dip survives removing it
+# ponytail: sector_depths() is recorded for reviewers but not judged. A transit keeps its depth from sector to sector; a
+# pulsation drifting against P or a PDC artefact doesn't (review FPs 237208500: S74 alone, 8.1 sigma, ratio 0.05; 233529474:
+# gamma Dor, -1251 ppm in S84 against +455, 5.2 sigma). Proposed test: >= SECTOR_SIGMA apart AND the smaller depth under
+# SECTOR_RATIO of the larger (HD 106315 b, real: one 958 ppm event against 327 ppm, ratio 0.34). With binned-noise errors only
+# it rejected three real planets on active stars on held-out (TOI-2048 b, TOI-7389 b, TOI-3353 b) and nothing else uniquely;
+# with the per-event-scatter errors below all three pass (checked after the fact: not evidence), but MAST outages stopped
+# the fresh held-out run, so judge it only after one.
+SECTOR_SIGMA = 5.0
+SECTOR_RATIO = 0.25
+# a box at another phase that brightens as much as the transit dims: the noise, not a transit. Review FPs 233088466
+# (sector-edge ramps, 25.6 vs 23.9), 294754396 (flaring M dwarf, 225 vs 16.4) and 435280782 (spots, 11.7 vs 7.7);
+# calibration planets' noise <= 0.22x their SNR. Held-out (round 5): newly rejected FPs TOI-1485.01 (giant, SV) and
+# TOI-7605.01 (NEB), no real planet (highest: TOI-5398.02, 0.55x)
+MAX_NOISE_FACTOR = 1.0
 # orbit physics from the star's mass and radius: no known planet orbits closer than a/R* 2.08 (TOI-2431 b; the Roche limit
 # of a rocky planet is ~1.5-2); review FPs 367838785, 69023981, 219812966 would orbit at 1.02-1.19 R*, at the photosphere
 MIN_A_RSTAR = 1.5
@@ -189,8 +208,10 @@ def modulation(time, flux, period, t0, dur):
     return {"mod_2p_ppm": round(harmonic(t, f, period, t0) * 1e6, 1), "mod_2p_noise_ppm": round(max(harmonic(t, f, period * r, t0) for r in ctrl) * 1e6, 1)}
 
 
-# ponytail: wave() is recorded for reviewers but not judged. On held-out it caught nothing the other checks missed and a
-# real ultra-short-period planet (K2-131 b) passed by 0.02; judge on it only after a fresh USP-heavy sample agrees.
+# ponytail: wave() is recorded for reviewers but not judged. Round 5: it would catch review FPs 125736426, 387510765,
+# 75315883, 462575057, 150166711 and 367529484 (left -0.6..0.29, waves 0.8-4.5x the depth), but on a fresh held-out sample its
+# only unique rejection was a real planet on a variable host (TOI-3353 b: wave 3.4x a 600 ppm depth, 0.41 left; incoherent
+# rotation folded at P). Needs a significance test against control periods (as modulation() has) before it can judge.
 def wave(time, flux, period, t0, dur):
     """Peak-to-peak (ppm) of a WAVE_HARMONICS-harmonic fit at P to the fold outside +-1 duration, and the fraction of the
     box depth left once that fit, carried across the transit, is removed."""
@@ -209,6 +230,41 @@ def wave(time, flux, period, t0, dur):
     if not depth > 0:
         return {}
     return {"wave_ppm": round(float(np.ptp(model[fit])) * 1e6, 1), "wave_depth_left": round(float((model[intr] - flux[intr]).mean() / depth), 2)}
+
+
+def sector_depths(time, flux, sector, period, t0, dur):
+    """The sector whose depth disagrees most with the rest's: {"worst_sector", "sector_depth_ppm", "rest_depth_ppm", "sector_sigma",
+    "sector_ratio"} (ratio = smaller / larger depth); {} with fewer than two sectors that each cover a transit."""
+    phase = ((time - t0) / period + 0.5) % 1 - 0.5
+    intr = np.abs(phase) < dur / period / 2
+    per_dur = max(dur / np.median(np.diff(time)), 1)
+    # per-event depths: their spread is the honest error on an active star, where binned noise misses spot-crossing and flare
+    # scatter between events (MAD, so a few drifting sectors don't hide themselves)
+    ep, inv, n = np.unique(np.round((time[intr] - t0) / period).astype(int), return_inverse=True, return_counts=True)
+    full = n >= per_dur / 2
+    d_ev = (np.median(flux[~intr]) - np.bincount(inv, flux[intr]) / n)[full]
+    ev_sigma = 1.4826 * np.median(np.abs(d_ev - np.median(d_ev))) if full.sum() >= 3 else 0.0
+    ev_sector = np.array([sector[intr][inv == i][0] for i in np.flatnonzero(full)])
+    rows = []
+    for s in np.unique(sector):
+        k = (ev_sector == s).sum()
+        if not k:
+            continue  # no transit even half covered
+        d, e = centroid.dip(time[sector == s], flux[sector == s], period, t0, dur)
+        if np.isfinite(e) and e > 0:
+            rows.append((int(s), d, max(e, ev_sigma / np.sqrt(k))))
+    if len(rows) < 2:
+        return {}
+    s_, d, e = (np.array(c) for c in zip(*rows))
+    w = 1 / e**2
+    rest = ((w * d).sum() - w * d) / (w.sum() - w)
+    z = (d - rest) / np.hypot(e, 1 / np.sqrt(w.sum() - w))
+    lo, hi = np.minimum(d, rest), np.maximum(d, rest)
+    ratio = np.where(hi > 0, lo / np.where(hi > 0, hi, 1), 1.0)
+    bad = (np.abs(z) >= SECTOR_SIGMA) & (ratio < SECTOR_RATIO)
+    k = int(np.argmax(np.abs(z) * (1 + bad * 1e6)))  # a failing sector if there is one, else the most discrepant
+    return {"worst_sector": int(s_[k]), "sector_depth_ppm": round(float(d[k]) * 1e6, 1), "rest_depth_ppm": round(float(rest[k]) * 1e6, 1),
+            "sector_sigma": round(float(z[k]), 1), "sector_ratio": round(float(ratio[k]), 2)}
 
 
 def fold(time, flux, period, t0, dur, n=60):
@@ -271,6 +327,10 @@ def checks(m):
         not dip,
         f"strongest dip elsewhere: phase {m['dip_phase']}, SNR {ds} (noise reaches {m['dip_noise_snr']}), {m['dip_depth_ppm']} ppm, "
         f"implied albedo {da} (fails if SNR >= {MIN_SNR} and >= {SECONDARY_NOISE_FACTOR}x noise and albedo > {MAX_ALBEDO})",
+    ), (
+        "red noise",
+        m["dip_noise_snr"] < MAX_NOISE_FACTOR * m["snr"],
+        f"strongest brightening at another phase SNR {m['dip_noise_snr']} vs the transit's {m['snr']} (fails if >= {MAX_NOISE_FACTOR}x): noise as strong as the signal",
     )] if ds is not None else []) + ([(
         "orbit size",
         m["a_rstar"] >= MIN_A_RSTAR,
@@ -306,16 +366,23 @@ def fetch(tic):
         else:
             return None
         try:
-            lc = sr.download_all(quality_bitmask="default").stitch().remove_nans()
+            lc = stitch(sr.download_all(quality_bitmask="default"))
         except Exception as e:  # an interrupted download leaves a corrupt file in lightkurve's cache: drop it, retry once
             bad = re.search(r"Error in reading Data product (\S+\.fits)", str(e))
             if not bad:
                 raise
             pathlib.Path(bad.group(1)).unlink(missing_ok=True)
-            lc = sr.download_all(quality_bitmask="default").stitch().remove_nans()
+            lc = stitch(sr.download_all(quality_bitmask="default"))
     except Exception as e:
         raise Fault(f"MAST: {e}")
     return author, [int(s) for s in sorted(set(sr.table["sequence_number"]))], lc
+
+
+def stitch(lcs):
+    """One normalised light curve with a per-cadence "sector" column (for sector_depths)."""
+    for lc in lcs:
+        lc["sector"] = np.full(len(lc), lc.meta.get("SECTOR", 0))
+    return lcs.stitch().remove_nans()
 
 
 def window(lc, dur):
@@ -324,7 +391,7 @@ def window(lc, dur):
 
 
 def load(tic, period, t0, dur):
-    """fetch() then flatten with the transits masked. Returns (author, sectors, time, flux, slow) or None; slow is
+    """fetch() then flatten with the transits masked. Returns (author, sectors, time, flux, slow, sector) or None; slow is
     flattened only on 8x the period, keeping variability locked to a 2P orbit (229676401: a 1-day window made a false
     6-sigma odd/even by half-following it)."""
     data = fetch(tic)
@@ -336,7 +403,8 @@ def load(tic, period, t0, dur):
     slow = lc.flatten(window_length=max(window(lc, dur), int(8 * period / np.median(np.diff(lc.time.value))) | 1), mask=mask) if \
         np.ptp(lc.time.value) >= MIN_CYCLES * 2 * period else flat
     keep = np.isfinite(flat.flux.value) & np.isfinite(slow.flux.value)
-    return author, sectors, flat.time.value[keep], np.asarray(flat.flux.value[keep], float), np.asarray(slow.flux.value[keep], float)
+    return author, sectors, flat.time.value[keep], np.asarray(flat.flux.value[keep], float), np.asarray(slow.flux.value[keep], float), \
+        np.asarray(lc["sector"].value, int)[keep]
 
 
 def star(tic):
@@ -487,11 +555,14 @@ def catalogs():
     Period-less rows are single-transit candidates: the signal on that star is already known (257217518)."""
     known, singles = {}, set()
     for name, (url, tic_col, p_col) in CATALOGS.items():
-        try:
-            with urllib.request.urlopen(url, timeout=120) as r:
-                rows = list(csv.DictReader(io.TextIOWrapper(r, "utf-8")))
-        except Exception as e:
-            raise Fault(f"{name} catalog: {e}")
+        for attempt in range(3):  # ExoFOP is often slow for minutes at a time
+            try:
+                with urllib.request.urlopen(url, timeout=300) as r:
+                    rows = list(csv.DictReader(io.TextIOWrapper(r, "utf-8")))
+                break
+            except Exception as e:
+                if attempt == 2:
+                    raise Fault(f"{name} catalog: {e}")
         for row in rows:
             try:
                 tic = int(row[tic_col].replace("TIC", ""))
@@ -542,9 +613,9 @@ def vet(sub, path=None, progress=lambda stage: None):
     if data is None:
         return "REJECTED", [f"- no {'/'.join(AUTHORS)} light curve on MAST for TIC {tic}"], {"failed": ["no data"]}
     progress("measuring")
-    author, sectors, time, flux, slow = data
+    author, sectors, time, flux, slow, sector = data
     m = measure(time, flux, period, t0, dur) | modulation(time, slow, period, t0, dur) | wave(time, slow, period, t0, dur) | \
-        {"author": author, "sectors": sectors} | where
+        sector_depths(time, flux, sector, period, t0, dur) | {"author": author, "sectors": sectors} | where
     m["fold"] = fold(time, flux, period, t0, dur)
     m["orbit"] = orbit(time, flux, period, t0)
     g = gaia(source) if source else {}
