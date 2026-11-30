@@ -32,7 +32,7 @@ INDEX = "https://archive.stsci.edu/tess/bulk_downloads/bulk_downloads_tce.html"
 # the new domain (the maintainer's ISP filter does)
 DESK = os.environ.get("EXOFINDER_DESK", "https://exofinder.com/api")
 HANDLE, MODEL = "colindm", "pipeline: SPOC TCE + vet.py"
-BEAT_EVERY = 4 * 60  # desk leases expire after 15 min without a beat
+BEAT_EVERY = 4 * 60  # desk leases expire after 60 min without a beat
 LK_CACHE = pathlib.Path.home() / ".cache" / "lightkurve" / "mastDownload"
 CACHE_CAP_GB = 20  # lightkurve keeps every download; 7,000 judged stars once filled 183 GB and the disk
 ORBIT = 13.7  # days; TESS's orbit, whose scattered light and momentum dumps make periodic systematics
@@ -187,7 +187,7 @@ def judge(r):
     lease = desk("next", "GET", handle=HANDLE, model=MODEL, tic=tic).get("lease")
     stage, stop = ["starting"], threading.Event()
 
-    def beats():  # downloads can outlast the desk's 15 min expiry
+    def beats():  # a long download must not let the lease expire
         while lease and not stop.wait(BEAT_EVERY):
             desk("beat", lease=lease, stage=stage[0])
 
