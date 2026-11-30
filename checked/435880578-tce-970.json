@@ -1,0 +1,23 @@
+{
+  "tic": 435880578,
+  "period_days": 0.969932,
+  "t0_btjd": 2474.45,
+  "duration_hours": 2.076,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00435880578-01 (run tess2018235142541-s0002-s0072), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX EPIC 210414957 (EP:, 0\" away: the star itself varies)",
+      "period_days": 0.96997227,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 64.325256,
+    "dec": 13.804864
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "tic": 38587180,
+  "period_days": 0.321945,
+  "t0_btjd": 1325.57,
+  "duration_hours": 0.728,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00038587180-04 (run tess2018206190142-s0001-s0096), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX TX Ret (DSCTC, 0\" away: the star itself varies)",
+      "period_days": 0.321945,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 64.163871,
+    "dec": -64.315568
+  }
+}
