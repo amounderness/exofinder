@@ -6,7 +6,7 @@
   "model": "pipeline: SPOC TCE + vet.py",
   "notes": "SPOC TCE 00410308233-01 (run tess2020187183116-s0027-s0027), not a known TOI/CTOI/planet; judged by vet.py.",
   "handle": "colindm",
-  "accepted": "2026-11-29",
+  "accepted": "2026-11-30",
   "vet": {
     "depth_ppm": 686.7,
     "snr": 11.18,
@@ -21,6 +21,8 @@
     "dip_depth_ppm": 243.0,
     "dip_noise_snr": 2.64,
     "dip_albedo": 1.51,
+    "wave_ppm": 1023.0,
+    "wave_depth_left": 14.29,
     "author": "SPOC",
     "sectors": [
       27
@@ -1075,6 +1077,9 @@
     "ipd_multi_peak": 0.0,
     "rstar": 2.05,
     "rp_rearth": 5.9,
+    "mstar": 1.57,
+    "a_rstar": 2.36,
+    "duration_factor": 1.08,
     "centroid": {
       "offset_arcsec": 7.8,
       "offset_sigma": 2.2,
@@ -1112,6 +1117,21 @@
       "name": "eccentric secondary",
       "ok": true,
       "detail": "strongest dip elsewhere: phase 0.231, SNR 3.88 (noise reaches 2.64), 243.0 ppm, implied albedo 1.51 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
+    },
+    {
+      "name": "red noise",
+      "ok": true,
+      "detail": "strongest brightening at another phase SNR 2.64 vs the transit's 11.18 (fails if >= 1.0x): noise as strong as the signal"
+    },
+    {
+      "name": "orbit size",
+      "ok": true,
+      "detail": "a/R* 2.36 for a 1.57 M_sun, 2.05 R_sun star (need >= 1.5; no known planet is under 2)"
+    },
+    {
+      "name": "duration",
+      "ok": true,
+      "detail": "1.08x the longest central transit at this stellar density (need <= 2.0x, allowing eccentricity)"
     },
     {
       "name": "centroid",
