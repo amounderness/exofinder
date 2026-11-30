@@ -1,7 +1,9 @@
 // exofinder desk: who is searching which star right now. One Durable Object holds every lease.
 import { DurableObject } from "cloudflare:workers";
 
-const TTL = 15 * 60_000; // a lease with no heartbeat for this long expires and its star goes back to the queue
+// a lease with no heartbeat for this long expires and its star goes back to the queue. 60 min: reviewing agents often
+// go 15-30 min between steps while MAST downloads crawl, and lost reviews to a 15 min TTL
+const TTL = 60 * 60_000;
 // caps per GitHub login, separately for searching and reviewing (one owner may run a pipeline and reviewers)
 const PER_HANDLE = 5, REVIEWS_PER_HANDLE = 3, GLOBAL = 500;
 const CHUNK = 400_000; // chars; <= 1.6 MB of UTF-8
