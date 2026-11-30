@@ -25,11 +25,16 @@
     "mod_2p_noise_ppm": 357.0,
     "wave_ppm": 350.3,
     "wave_depth_left": 0.95,
+    "wave_period_days": 3.420516,
+    "wave_sine_ppm": 474.1,
+    "wave_noise_ratio": 0.76,
+    "wave_coherence": 0.65,
     "worst_sector": 28,
     "sector_depth_ppm": 2628.0,
     "rest_depth_ppm": 1600.9,
     "sector_sigma": 2.2,
     "sector_ratio": 0.61,
+    "clean_transits": 37,
     "author": "SPOC",
     "sectors": [
       27,
@@ -1093,8 +1098,8 @@
     "a_rstar": 12.66,
     "duration_factor": 0.89,
     "centroid": {
-      "offset_arcsec": 3.8,
-      "offset_sigma": 0.8,
+      "offset_arcsec": 3.5,
+      "offset_sigma": 0.7,
       "sectors": 4
     },
     "failed": []
@@ -1141,6 +1146,16 @@
       "detail": "strongest brightening at another phase SNR 3.77 vs the transit's 13.34 (fails if >= 1.0x): noise as strong as the signal"
     },
     {
+      "name": "events at gaps",
+      "ok": true,
+      "detail": "37 events with data a duration either side (need >= 2): the rest sit at gaps or sector edges"
+    },
+    {
+      "name": "stellar wave",
+      "ok": true,
+      "detail": "out-of-transit wave at P: sinusoid 474.1 ppm, 0.76x control periods, phase coherence 0.65 over sectors; 350.3 ppm peak to peak, removing it leaves 0.95 of the 1759.6 ppm dip (fails if > 2.0x and >= 0.6 coherent, and either < 0.5 left or the wave > 4.0x the dip): a pulsation's trough?"
+    },
+    {
       "name": "orbit size",
       "ok": true,
       "detail": "a/R* 12.66 for a 0.67 M_sun, 0.66 R_sun star (need >= 1.5; no known planet is under 2)"
@@ -1153,7 +1168,7 @@
     {
       "name": "centroid",
       "ok": true,
-      "detail": "dimming source 3.8\" from the target (0.8 sigma, 4 sectors; fails if > 10.5\" and >= 3.0 sigma): blend from a neighbouring star?"
+      "detail": "dimming source 3.5\" from the target (0.7 sigma, 4 sectors; fails if > 10.5\" and >= 3.0 sigma): blend from a neighbouring star?"
     }
   ]
 }
