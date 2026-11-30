@@ -28,6 +28,7 @@
     "rest_depth_ppm": 12.8,
     "sector_sigma": 4.7,
     "sector_ratio": 0.16,
+    "clean_transits": 131,
     "author": "SPOC",
     "sectors": [
       19,
@@ -1134,6 +1135,11 @@
       "name": "red noise",
       "ok": true,
       "detail": "strongest brightening at another phase SNR 4.84 vs the transit's 9.27 (fails if >= 1.0x): noise as strong as the signal"
+    },
+    {
+      "name": "events at gaps",
+      "ok": true,
+      "detail": "131 events with data a duration either side (need >= 2): the rest sit at gaps or sector edges"
     },
     {
       "name": "centroid",

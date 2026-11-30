@@ -1,0 +1,23 @@
+{
+  "tic": 12525309,
+  "period_days": 2.91664,
+  "t0_btjd": 2421.24,
+  "duration_hours": 2.028,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00012525309-01 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX NSV 25093 (VAR, 0\" away: the star itself varies)",
+      "period_days": 1.45787,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 304.614845,
+    "dec": 36.254341
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "tic": 179308939,
+  "period_days": 9.1044,
+  "t0_btjd": 2041.61,
+  "duration_hours": 1.092,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00179308939-04 (run tess2018206190142-s0001-s0065), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX LMC V2050 (E:/WR, catalogued period 14.926 d)",
+      "period_days": 14.926,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 79.818134,
+    "dec": -69.655558
+  }
+}

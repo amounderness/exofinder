@@ -1,0 +1,23 @@
+{
+  "tic": 195744427,
+  "period_days": 1.43971,
+  "t0_btjd": 1711.72,
+  "duration_hours": 2.925,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00195744427-04 (run tess2019199201929-s0014-s0078), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX nu. Cyg (BE:, 0\" away: the star itself varies)",
+      "period_days": 1.4421,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 314.293409,
+    "dec": 41.167158
+  }
+}

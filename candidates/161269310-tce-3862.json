@@ -23,6 +23,10 @@
     "dip_albedo": 6.59,
     "wave_ppm": 312.1,
     "wave_depth_left": 0.97,
+    "wave_period_days": 3.858268,
+    "wave_sine_ppm": 101.5,
+    "wave_noise_ratio": 0.97,
+    "clean_transits": 5,
     "author": "SPOC",
     "sectors": [
       68
@@ -1115,6 +1119,11 @@
       "name": "red noise",
       "ok": true,
       "detail": "strongest brightening at another phase SNR 3.01 vs the transit's 40.46 (fails if >= 1.0x): noise as strong as the signal"
+    },
+    {
+      "name": "events at gaps",
+      "ok": true,
+      "detail": "5 events with data a duration either side (need >= 2): the rest sit at gaps or sector edges"
     },
     {
       "name": "centroid",
