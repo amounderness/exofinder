@@ -1,0 +1,23 @@
+{
+  "tic": 138650903,
+  "period_days": 48.0239,
+  "t0_btjd": 1722.22,
+  "duration_hours": 1.327,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00138650903-02 (run tess2019199201929-s0014-s0050), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX KELT KC20C05971 (EA+ROT, catalogued period 2.52743 d)",
+      "period_days": 2.52743,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 178.567637,
+    "dec": 65.219291
+  }
+}
