@@ -6,7 +6,7 @@
   "model": "pipeline: SPOC TCE + vet.py",
   "notes": "SPOC TCE 00259272661-04 (run tess2019199201929-s0014-s0078), not a known TOI/CTOI/planet; judged by vet.py.",
   "handle": "colindm",
-  "accepted": "2026-11-29",
+  "checked": "2026-11-30",
   "vet": {
     "depth_ppm": 4064.5,
     "snr": 103.84,
@@ -23,6 +23,11 @@
     "dip_albedo": 816268.64,
     "wave_ppm": 29.8,
     "wave_depth_left": 1.0,
+    "worst_sector": 48,
+    "sector_depth_ppm": -1526.8,
+    "rest_depth_ppm": 7185.0,
+    "sector_sigma": -1.7,
+    "sector_ratio": -0.21,
     "author": "SPOC",
     "sectors": [
       14,
@@ -861,10 +866,9 @@
         182
       ]
     ],
-    "centroid": {
-      "skipped": "saturated star (Tmag 4.1)"
-    },
-    "failed": []
+    "failed": [
+      "red noise"
+    ]
   },
   "checks": [
     {
@@ -898,9 +902,9 @@
       "detail": "strongest dip elsewhere: phase 0.885, SNR 537.67 (noise reaches 860.71), 27255.3 ppm, implied albedo 816268.64 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
     },
     {
-      "name": "centroid",
-      "ok": true,
-      "detail": "not checked: saturated star (Tmag 4.1)"
+      "name": "red noise",
+      "ok": false,
+      "detail": "strongest brightening at another phase SNR 860.71 vs the transit's 103.84 (fails if >= 1.0x): noise as strong as the signal"
     }
   ]
 }
