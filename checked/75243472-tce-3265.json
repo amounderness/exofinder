@@ -1,0 +1,23 @@
+{
+  "tic": 75243472,
+  "period_days": 3.26472,
+  "t0_btjd": 2475.74,
+  "duration_hours": 2.937,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00075243472-01 (run tess2018235142541-s0002-s0072), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX HIP 26640 (VAR, 0\" away: the star itself varies)",
+      "period_days": 3.26435,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 84.934175,
+    "dec": 25.897097
+  }
+}

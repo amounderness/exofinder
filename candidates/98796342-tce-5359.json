@@ -6,7 +6,7 @@
   "model": "pipeline: SPOC TCE + vet.py",
   "notes": "SPOC TCE 00098796342-01 (run tess2018206190142-s0001-s0036), not a known TOI/CTOI/planet; judged by vet.py.",
   "handle": "colindm",
-  "accepted": "2026-11-29",
+  "accepted": "2026-11-30",
   "vet": {
     "depth_ppm": 1721.4,
     "snr": 29.98,
@@ -25,6 +25,16 @@
     "mod_2p_noise_ppm": 206.8,
     "wave_ppm": 1395.5,
     "wave_depth_left": 1.22,
+    "wave_period_days": 5.364129,
+    "wave_sine_ppm": 509.8,
+    "wave_noise_ratio": 0.52,
+    "wave_coherence": 0.99,
+    "worst_sector": 108,
+    "sector_depth_ppm": 1607.4,
+    "rest_depth_ppm": 1760.0,
+    "sector_sigma": -1.0,
+    "sector_ratio": 0.91,
+    "clean_transits": 11,
     "author": "SPOC",
     "sectors": [
       4,
@@ -1124,6 +1134,21 @@
       "name": "eccentric secondary",
       "ok": true,
       "detail": "strongest dip elsewhere: phase 0.838, SNR 4.34 (noise reaches 8.78), 229.7 ppm, implied albedo 121.8 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
+    },
+    {
+      "name": "red noise",
+      "ok": true,
+      "detail": "strongest brightening at another phase SNR 8.78 vs the transit's 29.98 (fails if >= 1.0x): noise as strong as the signal"
+    },
+    {
+      "name": "events at gaps",
+      "ok": true,
+      "detail": "11 events with data a duration either side (need >= 2): the rest sit at gaps or sector edges"
+    },
+    {
+      "name": "stellar wave",
+      "ok": true,
+      "detail": "out-of-transit wave at P: sinusoid 509.8 ppm, 0.52x control periods, phase coherence 0.99 over sectors; 1395.5 ppm peak to peak, removing it leaves 1.22 of the 1721.4 ppm dip (fails if > 2.0x and >= 0.6 coherent, and either < 0.5 left or the wave > 4.0x the dip): a pulsation's trough?"
     },
     {
       "name": "orbit size",

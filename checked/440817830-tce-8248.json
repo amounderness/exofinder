@@ -1,0 +1,23 @@
+{
+  "tic": 440817830,
+  "period_days": 8.24831,
+  "t0_btjd": 4107.48,
+  "duration_hours": 41.663,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00440817830-01 (run tess2026060041115-s0101-s0101), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX GDS_J1306537-615638 (EA, catalogued period 15.623 d)",
+      "period_days": 15.623,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 196.723982,
+    "dec": -61.943903
+  }
+}

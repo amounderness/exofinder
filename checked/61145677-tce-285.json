@@ -1,0 +1,23 @@
+{
+  "tic": 61145677,
+  "period_days": 0.284586,
+  "t0_btjd": 2447.94,
+  "duration_hours": 1.227,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00061145677-01 (run tess2018235142541-s0002-s0072), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0533 Tau (BY+UV, 0\" away: the star itself varies)",
+      "period_days": 0.28453364,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 56.703257,
+    "dec": 23.068753
+  }
+}

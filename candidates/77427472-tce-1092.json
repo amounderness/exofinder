@@ -6,7 +6,7 @@
   "model": "pipeline: SPOC TCE + vet.py",
   "notes": "SPOC TCE 00077427472-01 (run tess2020213081515-s0028-s0028), not a known TOI/CTOI/planet; judged by vet.py.",
   "handle": "colindm",
-  "accepted": "2026-11-29",
+  "accepted": "2026-11-30",
   "vet": {
     "depth_ppm": 580.9,
     "snr": 12.58,
@@ -23,6 +23,10 @@
     "dip_albedo": 5.78,
     "wave_ppm": 120.4,
     "wave_depth_left": 0.86,
+    "wave_period_days": 1.091288,
+    "wave_sine_ppm": 16.1,
+    "wave_noise_ratio": 0.42,
+    "clean_transits": 18,
     "author": "SPOC",
     "sectors": [
       28
@@ -1113,6 +1117,16 @@
       "name": "eccentric secondary",
       "ok": true,
       "detail": "strongest dip elsewhere: phase 0.377, SNR 2.1 (noise reaches 2.92), 99.6 ppm, implied albedo 5.78 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
+    },
+    {
+      "name": "red noise",
+      "ok": true,
+      "detail": "strongest brightening at another phase SNR 2.92 vs the transit's 12.58 (fails if >= 1.0x): noise as strong as the signal"
+    },
+    {
+      "name": "events at gaps",
+      "ok": true,
+      "detail": "18 events with data a duration either side (need >= 2): the rest sit at gaps or sector edges"
     },
     {
       "name": "centroid",
