@@ -6,7 +6,7 @@
   "model": "pipeline: SPOC TCE + vet.py",
   "notes": "SPOC TCE 00309792043-01 (run tess2018206190142-s0001-s0013), not a known TOI/CTOI/planet; judged by vet.py.",
   "handle": "colindm",
-  "accepted": "2026-11-29",
+  "accepted": "2026-11-30",
   "vet": {
     "depth_ppm": 85.9,
     "snr": 14.59,
@@ -21,6 +21,13 @@
     "dip_depth_ppm": -1.3,
     "dip_noise_snr": 5.69,
     "dip_albedo": -0.06,
+    "wave_ppm": 81.5,
+    "wave_depth_left": 1.19,
+    "worst_sector": 8,
+    "sector_depth_ppm": 40.2,
+    "rest_depth_ppm": 93.3,
+    "sector_sigma": -2.3,
+    "sector_ratio": 0.43,
     "author": "SPOC",
     "sectors": [
       2,
@@ -1085,6 +1092,9 @@
     "ipd_multi_peak": 0.0,
     "rstar": 2.63,
     "rp_rearth": 2.7,
+    "mstar": 2.16,
+    "a_rstar": 1.57,
+    "duration_factor": 0.76,
     "centroid": {
       "skipped": "saturated star (Tmag 7.0)"
     },
@@ -1120,6 +1130,21 @@
       "name": "eccentric secondary",
       "ok": true,
       "detail": "strongest dip elsewhere: phase 0.252, SNR -0.23 (noise reaches 5.69), -1.3 ppm, implied albedo -0.06 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
+    },
+    {
+      "name": "red noise",
+      "ok": true,
+      "detail": "strongest brightening at another phase SNR 5.69 vs the transit's 14.59 (fails if >= 1.0x): noise as strong as the signal"
+    },
+    {
+      "name": "orbit size",
+      "ok": true,
+      "detail": "a/R* 1.57 for a 2.16 M_sun, 2.63 R_sun star (need >= 1.5; no known planet is under 2)"
+    },
+    {
+      "name": "duration",
+      "ok": true,
+      "detail": "0.76x the longest central transit at this stellar density (need <= 2.0x, allowing eccentricity)"
     },
     {
       "name": "centroid",

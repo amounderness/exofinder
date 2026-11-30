@@ -6,7 +6,7 @@
   "model": "pipeline: SPOC TCE + vet.py",
   "notes": "SPOC TCE 00030190076-02 (run tess2018206190142-s0001-s0096), not a known TOI/CTOI/planet; judged by vet.py.",
   "handle": "colindm",
-  "accepted": "2026-11-29",
+  "accepted": "2026-11-30",
   "vet": {
     "depth_ppm": 1449.6,
     "snr": 54.99,
@@ -25,6 +25,11 @@
     "mod_2p_noise_ppm": 481.1,
     "wave_ppm": 1182.4,
     "wave_depth_left": 1.12,
+    "worst_sector": 28,
+    "sector_depth_ppm": 151.7,
+    "rest_depth_ppm": 1487.7,
+    "sector_sigma": -2.8,
+    "sector_ratio": 0.1,
     "author": "SPOC",
     "sectors": [
       27,
@@ -1147,6 +1152,11 @@
       "name": "eccentric secondary",
       "ok": true,
       "detail": "strongest dip elsewhere: phase 0.267, SNR 2.98 (noise reaches 4.02), 77.6 ppm, implied albedo 5.67 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
+    },
+    {
+      "name": "red noise",
+      "ok": true,
+      "detail": "strongest brightening at another phase SNR 4.02 vs the transit's 54.99 (fails if >= 1.0x): noise as strong as the signal"
     },
     {
       "name": "centroid",
