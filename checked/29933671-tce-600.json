@@ -1,0 +1,23 @@
+{
+  "tic": 29933671,
+  "period_days": 0.600378,
+  "t0_btjd": 2281.31,
+  "duration_hours": 1.839,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00029933671-01 (run tess2021066093107-s0036-s0036), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX UZ Ant (RRAB/BL, 148\" away)",
+      "period_days": 0.60032,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 166.350644,
+    "dec": -38.985293
+  }
+}

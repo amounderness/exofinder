@@ -1,0 +1,23 @@
+{
+  "tic": 405462844,
+  "period_days": 24.809,
+  "t0_btjd": 2466.98,
+  "duration_hours": 1.454,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00405462844-01 (run tess2021233042500-s0042-s0046), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V1224 Tau (INT, 0\" away: the star itself varies)",
+      "period_days": 24.809,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 52.409872,
+    "dec": 24.510519
+  }
+}
