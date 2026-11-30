@@ -1,0 +1,417 @@
+{
+  "tic": 322732889,
+  "period_days": 733.822,
+  "t0_btjd": 1549.95,
+  "duration_hours": 6.198,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00322732889-03 (run tess2018235142541-s0002-s0072), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "accepted": "2026-11-30",
+  "vet": {
+    "depth_ppm": 2386.9,
+    "snr": 13.56,
+    "n_transits": 4,
+    "odd_even_sigma": 0.18,
+    "odd_even_frac": 0.15,
+    "secondary_snr": 0.0,
+    "secondary_depth_ppm": 0.0,
+    "albedo": 0.0,
+    "dip_phase": 0.348,
+    "dip_snr": 3.82,
+    "dip_depth_ppm": 1831.8,
+    "dip_noise_snr": 4.95,
+    "dip_albedo": 627819.2,
+    "wave_ppm": 59.6,
+    "wave_depth_left": 1.04,
+    "worst_sector": 90,
+    "sector_depth_ppm": 4519.3,
+    "rest_depth_ppm": 1674.3,
+    "sector_sigma": 1.6,
+    "sector_ratio": 0.37,
+    "author": "SPOC",
+    "sectors": [
+      9,
+      36,
+      63,
+      72,
+      90
+    ],
+    "ra": 171.81932,
+    "dec": -8.868943,
+    "fold": [
+      [
+        -9.142,
+        293
+      ],
+      [
+        -8.832,
+        345
+      ],
+      [
+        -8.522,
+        101
+      ],
+      [
+        -8.212,
+        -7
+      ],
+      [
+        -7.902,
+        -77
+      ],
+      [
+        -7.593,
+        -413
+      ],
+      [
+        -7.283,
+        -515
+      ],
+      [
+        -6.973,
+        -690
+      ],
+      [
+        -6.663,
+        -840
+      ],
+      [
+        -6.353,
+        -741
+      ],
+      [
+        -6.043,
+        -840
+      ],
+      [
+        -5.733,
+        -757
+      ],
+      [
+        -5.423,
+        2
+      ],
+      [
+        -5.113,
+        280
+      ],
+      [
+        -4.803,
+        766
+      ],
+      [
+        -4.494,
+        83
+      ],
+      [
+        -4.184,
+        -119
+      ],
+      [
+        -3.874,
+        -535
+      ],
+      [
+        -3.564,
+        -843
+      ],
+      [
+        -3.254,
+        -1074
+      ],
+      [
+        -2.944,
+        -1474
+      ],
+      [
+        -2.634,
+        -1903
+      ],
+      [
+        -2.324,
+        -2191
+      ],
+      [
+        -2.014,
+        -2210
+      ],
+      [
+        -1.704,
+        -2555
+      ],
+      [
+        -1.395,
+        -2756
+      ],
+      [
+        -1.085,
+        -3093
+      ],
+      [
+        -0.775,
+        -3142
+      ],
+      [
+        -0.465,
+        -3076
+      ],
+      [
+        -0.155,
+        -3074
+      ],
+      [
+        0.155,
+        -3280
+      ],
+      [
+        0.465,
+        -3503
+      ],
+      [
+        0.775,
+        -3144
+      ],
+      [
+        1.085,
+        -2987
+      ],
+      [
+        1.395,
+        -3001
+      ],
+      [
+        1.704,
+        -2556
+      ],
+      [
+        2.014,
+        -2255
+      ],
+      [
+        2.324,
+        -1704
+      ],
+      [
+        2.634,
+        -1577
+      ],
+      [
+        2.944,
+        -802
+      ],
+      [
+        3.254,
+        -530
+      ],
+      [
+        3.564,
+        -37
+      ],
+      [
+        3.874,
+        518
+      ],
+      [
+        4.184,
+        1603
+      ],
+      [
+        4.494,
+        2003
+      ],
+      [
+        4.803,
+        2305
+      ],
+      [
+        5.113,
+        1873
+      ],
+      [
+        5.423,
+        1367
+      ],
+      [
+        5.733,
+        861
+      ],
+      [
+        6.043,
+        302
+      ],
+      [
+        6.353,
+        79
+      ],
+      [
+        6.663,
+        -245
+      ],
+      [
+        6.973,
+        -531
+      ],
+      [
+        7.283,
+        -813
+      ],
+      [
+        7.593,
+        -499
+      ],
+      [
+        7.902,
+        -979
+      ],
+      [
+        8.212,
+        -1027
+      ],
+      [
+        8.522,
+        -889
+      ],
+      [
+        8.832,
+        -902
+      ],
+      [
+        9.142,
+        -857
+      ]
+    ],
+    "orbit": [
+      [
+        -0.0075,
+        67
+      ],
+      [
+        -0.0025,
+        -154
+      ],
+      [
+        0.0025,
+        -89
+      ],
+      [
+        0.0075,
+        -10
+      ],
+      [
+        0.0125,
+        -3
+      ],
+      [
+        0.0175,
+        -22
+      ],
+      [
+        0.0225,
+        7
+      ],
+      [
+        0.0275,
+        -36
+      ],
+      [
+        0.0325,
+        593
+      ],
+      [
+        0.3325,
+        97
+      ],
+      [
+        0.3375,
+        -68
+      ],
+      [
+        0.3425,
+        32
+      ],
+      [
+        0.3475,
+        -34
+      ],
+      [
+        0.3525,
+        49
+      ],
+      [
+        0.3575,
+        -63
+      ],
+      [
+        0.3625,
+        -46
+      ],
+      [
+        0.3675,
+        1547
+      ]
+    ],
+    "rstar": 2.03,
+    "rp_rearth": 10.8,
+    "mstar": 1.91,
+    "a_rstar": 209.26,
+    "duration_factor": 0.22,
+    "centroid": {
+      "offset_arcsec": 4.5,
+      "offset_sigma": 2.8,
+      "sectors": 2
+    },
+    "failed": []
+  },
+  "checks": [
+    {
+      "name": "signal",
+      "ok": true,
+      "detail": "SNR 13.56 (need >= 7.1), depth 2386.9 ppm"
+    },
+    {
+      "name": "transits",
+      "ok": true,
+      "detail": "4 covered (need >= 3)"
+    },
+    {
+      "name": "odd/even",
+      "ok": true,
+      "detail": "depths differ by 0.18 sigma, 0.15 of depth (fails if >= 4.0 sigma and >= 0.1); EB at 2x period?"
+    },
+    {
+      "name": "secondary",
+      "ok": true,
+      "detail": "phase 0.5: SNR 0.0, 0.0 ppm, implied albedo 0.0 (fails if SNR >= 3.0 and albedo > 1.0)"
+    },
+    {
+      "name": "radius",
+      "ok": true,
+      "detail": "10.8 Earth radii for a 2.03 R_sun star (need <= 22.4, 2 R_Jup)"
+    },
+    {
+      "name": "eccentric secondary",
+      "ok": true,
+      "detail": "strongest dip elsewhere: phase 0.348, SNR 3.82 (noise reaches 4.95), 1831.8 ppm, implied albedo 627819.2 (fails if SNR >= 7.1 and >= 2.0x noise and albedo > 1.0)"
+    },
+    {
+      "name": "red noise",
+      "ok": true,
+      "detail": "strongest brightening at another phase SNR 4.95 vs the transit's 13.56 (fails if >= 1.0x): noise as strong as the signal"
+    },
+    {
+      "name": "orbit size",
+      "ok": true,
+      "detail": "a/R* 209.26 for a 1.91 M_sun, 2.03 R_sun star (need >= 1.5; no known planet is under 2)"
+    },
+    {
+      "name": "duration",
+      "ok": true,
+      "detail": "0.22x the longest central transit at this stellar density (need <= 2.0x, allowing eccentricity)"
+    },
+    {
+      "name": "centroid",
+      "ok": true,
+      "detail": "dimming source 4.5\" from the target (2.8 sigma, 2 sectors; fails if > 10.5\" and >= 3.0 sigma): blend from a neighbouring star?"
+    }
+  ]
+}
