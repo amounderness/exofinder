@@ -46,10 +46,24 @@ def offline():
     t_, f_ = synthetic(depth=0)  # removing the wave leaves a transit but erases a pulsation's trough
     assert vet.wave(*synthetic(), 3.3, 1500.0, 0.1)["wave_depth_left"] > 0.9
     assert vet.wave(t_, f_ - 1000e-6 * np.cos(2 * np.pi * (t_ - 1500.0) / 3.3), 3.3, 1500.0, 0.1)["wave_depth_left"] < 0.5
-    t_, f_ = synthetic()  # sector_depths() is recorded, not judged: a dip in only one of three sectors stands out
+    t_, f_ = synthetic()  # a dip in only one of three sectors
     in_tr = np.abs(((t_ - 1500.0) / 3.3 + 0.5) % 1 - 0.5) < 0.1 / 3.3 / 2
-    sec = lambda f: vet.sector_depths(t_, f, (t_ - 1490) // 30, 3.3, 1500.0, 0.1)
-    assert sec(f_)["sector_ratio"] > 0.5 and sec(f_ + 2000e-6 * (in_tr & (t_ > 1520)))["sector_ratio"] < vet.SECTOR_RATIO
+    sec = lambda f: vet.sector_depths(t_, f, (t_ - 1490) // 30, 3.3, 1500.0, 0.1)["sector_ratio"]  # recorded, not judged
+    assert sec(f_) > 0.5 and sec(f_ + 2000e-6 * (in_tr & (t_ > 1520))) < 0.25
+    # a pulsation at P that keeps its phase in every sector carves the dip; spots whose phase wanders, or a transit, don't
+    t_, f_ = synthetic(depth=0)
+    wv = lambda f: {n: ok for n, ok, _ in vet.checks(vet.measure(t_, f, 3.3, 1500.0, 0.1) | vet.wave(t_, f, 3.3, 1500.0, 0.1, (t_ - 1490) // 30))}
+    puls = -1000e-6 * np.cos(2 * np.pi * (t_ - 1500.0) / 3.3)
+    assert not wv(f_ + puls)["stellar wave"]
+    assert wv(f_ + puls * np.where((t_ - 1490) // 30 == 1, -1, 1)).get("stellar wave", True)  # phase flips between sectors
+    assert verdict(*synthetic()).get("stellar wave", True) and wv(synthetic()[1])["stellar wave"]
+    gaps = {n: ok for n, ok, _ in vet.checks(vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"clean_transits": 1})}
+    assert not gaps["events at gaps"] and vet.clean_events(t_, 3.3, 1500.0, 0.1)["clean_transits"] >= 20
+    # the period refinement finds a planet a TCE period 0.05% off smeared over a long baseline, and keeps a right one
+    rng = np.random.default_rng(1)
+    t_ = np.concatenate([np.arange(s, s + 27, 10 / 1440) for s in (1490, 1520, 2190, 2220)])
+    f_ = 1 + rng.normal(0, 1000e-6, t_.size) - 1000e-6 * (np.abs(((t_ - 1500.0) / 3.3 + 0.5) % 1 - 0.5) < 0.1 / 3.3 / 2)
+    assert abs(vet.refine(t_, f_, 3.3 * 1.0005, 1500.0, 0.1)[0] / 3.3 - 1) < 2e-5 and vet.refine(t_, f_, 3.3, 1500.0, 0.1) == (3.3, 1500.0)
     noisy = {n: ok for n, ok, _ in vet.checks(vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"dip_noise_snr": 99.0})}
     assert not noisy["red noise"] and verdict(*synthetic())["red noise"]
     orb = lambda **k: {n: ok for n, ok, _ in vet.checks(vet.measure(*synthetic(), 3.3, 1500.0, 0.1) | {"mstar": 1.0, "rstar": 1.0, "a_rstar": 10.0, "duration_factor": 1.0} | k)}
@@ -95,6 +109,9 @@ PLANETS = {
     # once falsely failed odd/even: few or scattered events, so per-event depth scatter is the honest error (ephemerides BLS-refined)
     "TOI-7904.01": (26584326, 4.959402123, 3316.687715, 1.796558786782788),
     "HD 106315 b": (56815340, 9.584552067, 2554.238470, 3.139282684311792),
+    # waves the stellar-wave check must not judge: rotation folded at P (wave 3.4x the depth), a spotted USP host
+    "TOI-3353 b": (391903064, 4.665811518678955, 1326.4897028611456, 2.9225199512166746),
+    "K2-131 b": (176868951, 0.3693038733149718, 2282.0980145652425, 1.00277809611943),
 }
 EBS = {  # TOIs dispositioned as eclipsing binaries (TFOPWG: FP)
     "TOI-147": (220435095, 3.42310017313899, 3185.36556, 2.43775826059659),
@@ -122,12 +139,25 @@ EBS = {  # TOIs dispositioned as eclipsing binaries (TFOPWG: FP)
     "435280782-tce-504": (435280782, 0.504384, 2447.96, 1.058),  # M dwarf spots: no dip in S70/71
     "233088466-tce-127924": (233088466, 127.924, 1772.64, 10.701),  # events on sector edges and orbit gaps
     "294754396-tce-199842": (294754396, 199.842, 1499.46, 4.161),  # flaring spotted M dwarf, two of five epochs empty
+    # round 6: a significant, coherent wave at P carries the dip (stellar wave)
+    "150166711-tce-486": (150166711, 0.485852, 1411.29, 1.558),  # wave halves between sectors
+    "367529484-tce-326": (367529484, 0.32561, 2910.52, 0.992),  # active M dwarf rotation
+    "125736426-tce-236": (125736426, 0.235574, 2447.71, 1.0),  # Pleiades M dwarf spots, stable at 0.04% off P
+    "387510765-tce-2147": (387510765, 2.14664, 1739.1, 4.968),  # F-star wave at P
+    "75315883-tce-1012": (75315883, 1.01179, 2255.82, 3.115),  # A-star g-modes
+    "462575057-tce-682": (462575057, 0.68159, 1683.65, 2.581),  # gamma Dor mode at 1/P
+    "233529474-tce-933": (233529474, 0.933341, 1684.21, 4.203),  # gamma Dor; at the refined period the wave check takes it
+    "441720079-tce-840": (441720079, 0.839772, 1683.89, 2.873),  # 63-87 ppm sinusoid at P every season 2019-2024
+    "441811982-tce-2080": (441811982, 2.07963, 2391.62, 7.885),  # 140-331 ppm wave at P, 2-3x the dip
+    "176874136-tce-1456": (176874136, 1.45612, 2036.86, 5.547),  # dip is the trough of a wave 8x its depth
+    "66419115-tce-310": (66419115, 0.310428, 1354.19, 1.275),  # variable white dwarf: wave, and 42x too long for its density
+    "402777927-tce-229": (402777927, 0.228665, 1790.66, 0.696),  # blend; refined P 0.2284923 d, its long dip leaks past +-1 duration
+    "464013520-tce-32611": (464013520, 32.6108, 1637.53, 3.545),  # deep events only at a gap edge and a sector end
 }
-# known gaps (reviews: stellar variability), caught only by the recorded-not-judged wave() measure:
-# 150166711-tce-486 (wave halves between sectors), 367529484-tce-326 (active M dwarf rotation), 125736426-tce-236 (Pleiades
-# M dwarf spots), 387510765-tce-2147 (F-star wave at P), 75315883-tce-1012 (A-star g-modes near 2/P, 3/P),
-# 462575057-tce-682 (gamma Dor mode at 1/P); and only by the recorded-not-judged sector_depths(): 233529474-tce-933 (gamma
-# Dor drifting against P, depth flips sign by S84), 237208500-tce-1496 (S74 only, a PDC artefact)
+# known gaps: 237208500-tce-1496 (dip only in S74, a PDC artefact). sector depths would catch it but is recorded only:
+# on held-out it also rejected TOI-2015 b, whose timing variations move transits off a linear ephemeris
+# known gaps (reviews: stellar variability): 120395137-tce-360 (A star, one sector: the wave at P is 2.35x the controls but its
+# phase can't be shown to hold, and 0.57 of the dip survives it; the reviewer saw an asymmetric, sawtooth-like dip)
 CATALOGUED_EBS = {  # pipeline candidates that agent reviews showed to be listed EBs; the catalog cross-match must reject them
     "371165722-tce-2250": (371165722, 2.25029),
     "132022468-tce-1859": (132022468, 1.85921),
@@ -144,6 +174,9 @@ CATALOGUED_EBS = {  # pipeline candidates that agent reviews showed to be listed
     # an RR Lyrae a few pixels away, leaking into SPOC's background estimate
     "98178510-tce-487": (98178510, 0.487413),  # V0753 Sco at 86"
     "77359396-tce-504": (77359396, 0.504257),  # ASAS J044850-3728.4 at 99"
+    # any variable class at the target itself, no VSX period
+    "66419115-tce-310": (66419115, 0.310428),  # Gaia "WD": a variable white dwarf
+    "176874136-tce-1456": (176874136, 1.45612),  # Gaia DSCT|GDOR|SXPHE
 }
 
 

@@ -384,7 +384,7 @@ function explain(c) {
   const pct = (ppm) => `${fmt(ppm / 1e4, ppm < 1e4 ? 2 : 1)}%`;
   if (f.includes("known"))
     out.push(
-      v.known?.kind === "variable" ? `A variable star nearby has the same period: ${v.known.source}. Its light leaks into this star's measurement and makes the dip.`
+      v.known?.kind === "variable" ? `${v.known.source} lists a variable star here or close by${v.known.period_days ? ` with the same period` : ""}. Its own brightness changes make the dip.`
       : v.known?.kind === "companion" ? `Gaia sees this star being pulled around by something far heavier than a planet: ${v.known.source}.`
       : v.known?.eb || v.known?.kind === "eb" ? `It's a known binary star. ${v.known.source} lists two stars eclipsing each other here every ${fmt(v.known.period_days, 3)} days.`
       : v.known?.period_days ? `It's already known. The ${v.known?.source} list has a signal on this star at ${fmt(v.known?.period_days, 4)} days.`
@@ -402,6 +402,10 @@ function explain(c) {
     out.push(`Every other dip is a different depth (${fmt(v.odd_even_frac * 100)}% apart, ${fmt(v.odd_even_sigma, 1)}σ). That's two stars taking turns to eclipse each other, and the real period is ${fmt(2 * c.period_days, 3)} days.`);
   if (f.includes("red noise"))
     out.push(`The light curve swings just as strongly at other points in the orbit (${fmt(v.dip_noise_snr, 1)} against the dip's ${fmt(v.snr, 1)}), so this dip doesn't stand out from the star's own variation or the instrument's noise.`);
+  if (f.includes("stellar wave"))
+    out.push(`The star itself rises and falls by ${fmt(v.wave_sine_ppm)} ppm on this period, ${fmt(v.wave_noise_ratio, 1)} times more than at nearby test periods, and the wave keeps its timing from sector to sector. The "dip" is the low point of that wave (pulsation or a stable spot pattern), not something passing in front.`);
+  if (f.includes("events at gaps"))
+    out.push(`Only ${v.clean_transits} of the dips have data on both sides. The rest sit right at the edge of a data gap, where the instrument's readings jump around, so they can't be trusted.`);
   if (f.includes("orbit size"))
     out.push(`A planet with this period would orbit just ${fmt(v.a_rstar, 2)} star radii from the star's centre, skimming its surface. Nothing survives there, so it's two stars or the star itself.`);
   if (f.includes("duration"))

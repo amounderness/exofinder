@@ -57,13 +57,14 @@ MIN_CYCLES = 20  # of 2P in the data; with fewer, stellar rotation near 2P can't
 WAVE_HARMONICS = 4  # 6 extrapolates wildly into the masked transit, 2-3 can't follow a pulsation's shape
 MAX_WAVE_FACTOR = 0.5  # out-of-transit wave (peak to peak) at least half the depth...
 MIN_DEPTH_LEFT = 0.5  # ...and less than half the dip survives removing it
-# ponytail: sector_depths() is recorded for reviewers but not judged. A transit keeps its depth from sector to sector; a
-# pulsation drifting against P or a PDC artefact doesn't (review FPs 237208500: S74 alone, 8.1 sigma, ratio 0.05; 233529474:
-# gamma Dor, -1251 ppm in S84 against +455, 5.2 sigma). Proposed test: >= SECTOR_SIGMA apart AND the smaller depth under
-# SECTOR_RATIO of the larger (HD 106315 b, real: one 958 ppm event against 327 ppm, ratio 0.34). With binned-noise errors only
-# it rejected three real planets on active stars on held-out (TOI-2048 b, TOI-7389 b, TOI-3353 b) and nothing else uniquely;
-# with the per-event-scatter errors below all three pass (checked after the fact: not evidence), but MAST outages stopped
-# the fresh held-out run, so judge it only after one.
+# a transit keeps its depth from sector to sector; a pulsation drifting against P or a PDC artefact doesn't. Review FPs
+# 237208500 (S74 alone, 8.2 sigma, ratio 0.05) and 233529474 (gamma Dor, -1251 ppm in S84 against +455, 5.2 sigma at the TCE
+# period). Fails when one sector is >= SECTOR_SIGMA from the rest AND the smaller depth is under SECTOR_RATIO of the larger
+# (negative: a brightening where the transit should be). Errors take the per-event depth scatter, so spot crossings and flares
+# on active stars count (round 5: binned-noise errors alone failed TOI-2048 b, TOI-7389 b, TOI-3353 b; now -2.1, 2.6, 4.1
+# sigma); HD 106315 b (one 958 ppm event among ~300 ppm ones) sits at -4.8 sigma with ratio 0.34. Held-out (round 6): newly
+# rejected FPs TOI-1689.01, TOI-692.01, TOI-1488.01 and TOI-1552.01; one real planet, TOI-2015 b (-5.5 sigma, ratio 0.05): its
+# large TTVs move transits off a linear ephemeris. ponytail: a TTV planet fails this; fit per-sector times if more turn up
 SECTOR_SIGMA = 5.0
 SECTOR_RATIO = 0.25
 # a box at another phase that brightens as much as the transit dims: the noise, not a transit. Review FPs 233088466
@@ -208,13 +209,28 @@ def modulation(time, flux, period, t0, dur):
     return {"mod_2p_ppm": round(harmonic(t, f, period, t0) * 1e6, 1), "mod_2p_noise_ppm": round(max(harmonic(t, f, period * r, t0) for r in ctrl) * 1e6, 1)}
 
 
-# ponytail: wave() is recorded for reviewers but not judged. Round 5: it would catch review FPs 125736426, 387510765,
-# 75315883, 462575057, 150166711 and 367529484 (left -0.6..0.29, waves 0.8-4.5x the depth), but on a fresh held-out sample its
-# only unique rejection was a real planet on a variable host (TOI-3353 b: wave 3.4x a 600 ppm depth, 0.41 left; incoherent
-# rotation folded at P). Needs a significance test against control periods (as modulation() has) before it can judge.
-def wave(time, flux, period, t0, dur):
-    """Peak-to-peak (ppm) of a WAVE_HARMONICS-harmonic fit at P to the fold outside +-1 duration, and the fraction of the
-    box depth left once that fit, carried across the transit, is removed."""
+# judged only when the wave is significant and coherent. Round 5: judging every big wave rejected a real planet on a spotted star
+# (TOI-3353 b: wave 3.4x a 600 ppm depth, 0.41 left, but rotation folded at P: its sinusoid at P is 0.37x the control periods'
+# and its phase wanders from sector to sector). A pulsation (or a white dwarf's spot) keeps its period and phase for years.
+# Held-out (round 6): newly rejected TOI-1488.01 (rapid rotator, retired as SV), no real planet (highest planet ratio 1.19)
+WAVE_NOISE_FACTOR = 2.0  # sinusoid at P vs the most any control period reaches: review FPs 2.4-16, calibration planets <= 1.27 (WASP-18 b)
+MIN_WAVE_COHERENCE = 0.6  # resultant of per-sector phases: review FPs 0.76-1.0, TOI-3353 b 0.27 (spots wander), 237208500 0.52
+# or a coherent wave far bigger than the dip, which no planet's phase curve makes (WASP-18 b: 0.05x); 176874136: 8.3x, the dip
+# being the trough of a 2.4 mmag wave the flattening half-follows, so removing the fitted wave even "deepens" it
+MAX_WAVE_RATIO = 4.0
+
+
+def sinusoid(t, f, period, t0):
+    """Complex amplitude (cos - i sin coefficients) of the best sinusoid at this period."""
+    x = 2 * np.pi * (t - t0) / period
+    c = np.linalg.lstsq(np.column_stack([np.ones_like(x), np.cos(x), np.sin(x)]), f, rcond=None)[0]
+    return complex(c[1], -c[2])
+
+
+def wave(time, flux, period, t0, dur, sector=None):
+    """The fold outside +-1 duration: peak-to-peak (ppm) of a WAVE_HARMONICS-harmonic fit at P and the fraction of the box depth
+    left once that fit, carried across the transit, is removed; and the sinusoid at P (its own period scanned +-REFINE_SPAN,
+    so a pulsation slightly off P isn't smeared) against control periods, with its phase coherence over sectors."""
     phase = ((time - t0) / period + 0.5) % 1 - 0.5
     half = dur / period / 2
     intr, fit = np.abs(phase) < half, np.abs(phase) > 2 * half
@@ -229,7 +245,19 @@ def wave(time, flux, period, t0, dur):
     depth = np.median(flux[fit]) - flux[intr].mean()
     if not depth > 0:
         return {}
-    return {"wave_ppm": round(float(np.ptp(model[fit])) * 1e6, 1), "wave_depth_left": round(float((model[intr] - flux[intr]).mean() / depth), 2)}
+    out = {"wave_ppm": round(float(np.ptp(model[fit])) * 1e6, 1), "wave_depth_left": round(float((model[intr] - flux[intr]).mean() / depth), 2)}
+    t, f = time[fit], flux[fit]
+    n = int(min(401, 8 * REFINE_SPAN * np.ptp(t) / period + 1)) | 1  # a quarter cycle of drift per step
+    pw = max(period * (1 + np.linspace(-REFINE_SPAN, REFINE_SPAN, n)), key=lambda p: abs(sinusoid(t, f, p, t0)))
+    ctrl = [r for r in np.linspace(0.75, 1.33, 59) if min(abs(r * k - 1) for k in (0.5, 2 / 3, 1, 1.5, 2)) > 0.03]
+    noise = max(abs(sinusoid(t, f, period * r, t0)) for r in ctrl)
+    out |= {"wave_period_days": round(float(pw), 6), "wave_sine_ppm": round(2 * abs(sinusoid(t, f, pw, t0)) * 1e6, 1),
+            "wave_noise_ratio": round(abs(sinusoid(t, f, pw, t0)) / noise, 2) if noise > 0 else None}
+    if sector is not None:  # sectors that span 3 cycles
+        z = [sinusoid(t[k], f[k], pw, t0) for k in (sector[fit] == s for s in np.unique(sector[fit])) if k.sum() >= 100 and np.ptp(t[k]) >= 3 * pw]
+        if len(z) >= 2:
+            out["wave_coherence"] = round(abs(sum(z)) / sum(map(abs, z)), 2)
+    return out
 
 
 def sector_depths(time, flux, sector, period, t0, dur):
@@ -265,6 +293,26 @@ def sector_depths(time, flux, sector, period, t0, dur):
     k = int(np.argmax(np.abs(z) * (1 + bad * 1e6)))  # a failing sector if there is one, else the most discrepant
     return {"worst_sector": int(s_[k]), "sector_depth_ppm": round(float(d[k]) * 1e6, 1), "rest_depth_ppm": round(float(rest[k]) * 1e6, 1),
             "sector_sigma": round(float(z[k]), 1), "sector_ratio": round(float(ratio[k]), 2)}
+
+
+# a dip that sits on a data gap or sector edge can be the edge itself (scattered light, a PDC ramp): 464013520's two deep
+# events sat 0.01 d before a gap and 0.03 d before a sector end with background jumps, its one well-bracketed event (S12) was
+# flat. Ask for events with baseline on both sides
+MIN_CLEAN_TRANSITS = 2
+
+
+def clean_events(time, period, t0, dur):
+    """{"clean_transits"}: events at least half covered in transit and in each duration-long flank just before and after."""
+    rel = (time - t0) / period
+    epoch = np.round(rel).astype(int)
+    x = (rel - epoch) * period / dur  # in durations from the event's mid-time
+    per_dur = max(dur / np.median(np.diff(time)), 1)
+    ok = None
+    for lo, hi in ((-0.5, 0.5), (-1.5, -0.5), (0.5, 1.5)):
+        e, n = np.unique(epoch[(x >= lo) & (x < hi)], return_counts=True)
+        got = set(e[n >= per_dur / 2])
+        ok = got if ok is None else ok & got
+    return {"clean_transits": len(ok)}
 
 
 def fold(time, flux, period, t0, dur, n=60):
@@ -332,6 +380,10 @@ def checks(m):
         m["dip_noise_snr"] < MAX_NOISE_FACTOR * m["snr"],
         f"strongest brightening at another phase SNR {m['dip_noise_snr']} vs the transit's {m['snr']} (fails if >= {MAX_NOISE_FACTOR}x): noise as strong as the signal",
     )] if ds is not None else []) + ([(
+        "events at gaps",
+        m["clean_transits"] >= MIN_CLEAN_TRANSITS,
+        f"{m['clean_transits']} events with data a duration either side (need >= {MIN_CLEAN_TRANSITS}): the rest sit at gaps or sector edges",
+    )] if "clean_transits" in m else []) + ([wave_check(m)] if m.get("wave_coherence") is not None and m.get("wave_noise_ratio") is not None else []) + ([(
         "orbit size",
         m["a_rstar"] >= MIN_A_RSTAR,
         f"a/R* {m['a_rstar']} for a {m['mstar']} M_sun, {m['rstar']} R_sun star (need >= {MIN_A_RSTAR}; no known planet is under 2)",
@@ -340,6 +392,20 @@ def checks(m):
         m["duration_factor"] <= MAX_DURATION_FACTOR,
         f"{m['duration_factor']}x the longest central transit at this stellar density (need <= {MAX_DURATION_FACTOR}x, allowing eccentricity)",
     )] if "a_rstar" in m else []) + ([centroid_check(m["centroid"])] if "centroid" in m else [])
+
+
+def wave_check(m):
+    big = m["wave_ppm"] >= MAX_WAVE_FACTOR * m["depth_ppm"] and m["wave_depth_left"] < MIN_DEPTH_LEFT
+    huge = m["wave_ppm"] > MAX_WAVE_RATIO * m["depth_ppm"]
+    real = m["wave_noise_ratio"] > WAVE_NOISE_FACTOR and m["wave_coherence"] >= MIN_WAVE_COHERENCE
+    return (
+        "stellar wave",
+        not (real and (big or huge)),
+        f"out-of-transit wave at P: sinusoid {m['wave_sine_ppm']} ppm, {m['wave_noise_ratio']}x control periods, phase coherence "
+        f"{m['wave_coherence']} over sectors; {m['wave_ppm']} ppm peak to peak, removing it leaves {m['wave_depth_left']} of the "
+        f"{m['depth_ppm']} ppm dip (fails if > {WAVE_NOISE_FACTOR}x and >= {MIN_WAVE_COHERENCE} coherent, and either < {MIN_DEPTH_LEFT} "
+        f"left or the wave > {MAX_WAVE_RATIO}x the dip): a pulsation's trough?",
+    )
 
 
 def centroid_check(c):
@@ -390,25 +456,62 @@ def window(lc, dur):
     return int(max(3 * dur, 0.5) / np.median(np.diff(lc.time.value))) | 1
 
 
+# the pipeline passes SPOC's TCE period as-is, and a period 0.08% off smears the fold: 402777927's TCE (0.228665 d) drifted half
+# a phase between sectors, so the dip seemed to live in S18 only; at the refined 0.2284924 d it is in all four, SNR 8 -> 28,
+# and the pixels put it on a star 35" away. A narrow BLS scan, anchored to an event within half a duration of t0 and taken
+# only if it clearly beats the submitted period, so it can't wander onto another signal or fit noise
+REFINE_SPAN = 0.001  # +-0.1% of P
+REFINE_MIN_GAIN = 1.2  # BLS SNR ratio over the submitted period
+# with few events a period error barely drifts, and the scan just slides each event onto nearby noise: 233088466 (4 events
+# at sector edges, P 128 d) went from 23.9 to 35.8 SNR and past the red-noise check
+REFINE_MIN_EVENTS = 10
+
+
+def refine(time, flux, period, t0, dur):
+    """(period, t0) from a narrow BLS fine-scan of a flattened light curve, or the submitted ones if it doesn't clearly win."""
+    from astropy.timeseries import BoxLeastSquares
+
+    if len(np.unique(np.round((time[np.abs(((time - t0) / period + 0.5) % 1 - 0.5) < dur / period / 2] - t0) / period))) < REFINE_MIN_EVENTS:
+        return period, t0
+    n = int(min(2001, max(3, 6 * REFINE_SPAN * np.ptp(time) / dur))) | 1  # steps of a third of a duration's drift
+    grid = period * (1 + np.linspace(-REFINE_SPAN, REFINE_SPAN, n))
+    try:
+        r = BoxLeastSquares(time, flux).power(grid, dur, objective="snr")
+    except Exception:  # too little data to fold: judge as submitted
+        return period, t0
+    tc = r.transit_time + np.round((t0 - r.transit_time) / r.period) * r.period  # the refined event nearest t0
+    ok = np.isfinite(r.power) & (np.abs(tc - t0) < dur / 2)
+    base = r.power[n // 2] if ok[n // 2] else 0.0
+    if not ok.any() or not np.nanmax(np.where(ok, r.power, -np.inf)) > REFINE_MIN_GAIN * max(base, 0):
+        return period, t0
+    k = int(np.argmax(np.where(ok, r.power, -np.inf)))
+    return float(r.period[k]), float(tc[k])
+
+
 def load(tic, period, t0, dur):
-    """fetch() then flatten with the transits masked. Returns (author, sectors, time, flux, slow, sector) or None; slow is
-    flattened only on 8x the period, keeping variability locked to a 2P orbit (229676401: a 1-day window made a false
-    6-sigma odd/even by half-following it)."""
+    """fetch(), refine() the ephemeris, then flatten with the transits masked. Returns (author, sectors, time, flux, slow, sector,
+    period, t0) or None; slow is flattened only on 8x the period, keeping variability locked to a 2P orbit (229676401: a 1-day
+    window made a false 6-sigma odd/even by half-following it)."""
     data = fetch(tic)
     if data is None:
         return None
     author, sectors, lc = data
+    w = window(lc, dur)
+    flat = lc.flatten(window_length=w, mask=lc.create_transit_mask(period, t0, 1.5 * dur))
+    keep = np.isfinite(flat.flux.value)
+    period, t0 = refine(flat.time.value[keep], np.asarray(flat.flux.value[keep], float), period, t0, dur)
     mask = lc.create_transit_mask(period, t0, 1.5 * dur)
-    flat = lc.flatten(window_length=window(lc, dur), mask=mask)
-    slow = lc.flatten(window_length=max(window(lc, dur), int(8 * period / np.median(np.diff(lc.time.value))) | 1), mask=mask) if \
+    flat = lc.flatten(window_length=w, mask=mask)
+    slow = lc.flatten(window_length=max(w, int(8 * period / np.median(np.diff(lc.time.value))) | 1), mask=mask) if \
         np.ptp(lc.time.value) >= MIN_CYCLES * 2 * period else flat
     keep = np.isfinite(flat.flux.value) & np.isfinite(slow.flux.value)
     return author, sectors, flat.time.value[keep], np.asarray(flat.flux.value[keep], float), np.asarray(slow.flux.value[keep], float), \
-        np.asarray(lc["sector"].value, int)[keep]
+        np.asarray(lc["sector"].value, int)[keep], period, t0
 
 
 def star(tic):
-    """(radius in R_sun, TESS magnitude, (pmRA, pmDEC) in mas/yr, (ra, dec), Gaia source id, mass in M_sun) from TIC v8; missing values are None / 0."""
+    """(radius in R_sun, TESS magnitude, (pmRA, pmDEC) in mas/yr, (ra, dec), Gaia source id, mass in M_sun, log g in cgs) from TIC v8;
+    missing values are None / 0."""
     from astroquery.mast import Catalogs
 
     try:
@@ -418,7 +521,7 @@ def star(tic):
     val = lambda k: float(t[k][0]) if len(t) and np.isfinite(t[k][0]) else None
     pos = (val("ra"), val("dec")) if val("ra") is not None else None
     source = str(t["GAIA"][0]) if len(t) and str(t["GAIA"][0]).isdigit() else None  # DR2 id; the same in DR3 for most stars
-    return val("rad"), val("Tmag"), (val("pmRA") or 0.0, val("pmDEC") or 0.0), pos, source, val("mass")
+    return val("rad"), val("Tmag"), (val("pmRA") or 0.0, val("pmDEC") or 0.0), pos, source, val("mass"), val("logg")
 
 
 # matching a catalogue entry for the *same* period is looser: single-sector TOI periods are often a few 0.1% off
@@ -520,6 +623,10 @@ EB_TYPE = re.compile(r"E[ABW]?($|[:/|+])")  # VSX eclipsing types; not EP (a pla
 # SPOC 2-min stamp; VSX includes Gaia DR3's RR Lyrae and eclipsing binaries
 NEAR_VARIABLE_ARCSEC = 150
 VARIABLE_TYPE = re.compile(r"E[ABW]?($|[:/|+])|ELL|RR|DSCT|HADS|GDOR|SXPHE|D?CEP|CW|BCEP|SPB")  # eclipsing and pulsating
+# any variable class at the target itself counts when VSX gives no period or this one (66419115: Gaia "WD", a variable white
+# dwarf; 176874136: Gaia DSCT|GDOR|SXPHE), except a planet (EP) and, with no period, spots and flares: most active planet hosts
+# carry Gaia's ROT/BY/RS label (K2-131: ROT), which says nothing about this period
+ACTIVE_TYPE = re.compile(r"ROT|BY|RS|UV|YSO|INS|ACV|VAR|MISC|[LS]($|[:|])")  # spots, flares, young stars, unclassified
 
 
 def known_eb(tic, ra, dec, period, source=None):
@@ -529,6 +636,10 @@ def known_eb(tic, ra, dec, period, source=None):
         if same_signal(p, period):
             return name, p, "eb"
     for r in sorted(vizier(_source="B/vsx/vsx", _c=f"{ra} {dec}", _c__rs=NEAR_VARIABLE_ARCSEC, _out="Name,Type,Period,_r"), key=lambda r: float(r["_r"] or 0)):
+        same_star = float(r["_r"] or 99) < VSX_SAME_STAR_ARCSEC and r.get("Type") and "EP" not in r["Type"].split("|")[0].split("+")
+        if same_star and (same_signal(float(r["Period"]), period) if r.get("Period") else not ACTIVE_TYPE.match(r["Type"])):
+            return f"VSX {r['Name']} ({r['Type']}, {float(r['_r']):.0f}\" away: the star itself varies)", float(r["Period"] or 0) or period, \
+                "eb" if EB_TYPE.match(r["Type"]) else "variable"
         if not VARIABLE_TYPE.match(r.get("Type", "")):
             continue
         if r.get("Period") and same_signal(float(r["Period"]), period):
@@ -589,6 +700,17 @@ def accepted(skip=None):
     return [(f, json.loads(f.read_text())) for f in files if skip is None or f.resolve() != pathlib.Path(skip).resolve()]
 
 
+LOGG_SUN = 4.438
+WD_RSTAR = 0.1  # R_sun; no main-sequence star is this small (the smallest M dwarfs are ~0.1)
+WD_MASS = 0.6  # M_sun, typical white dwarf, when Gentile Fusillo+ 2021 has no entry
+
+
+def white_dwarf_mass(source):
+    """M_sun from Gentile Fusillo+ 2021's Gaia white dwarf catalogue (pure-H fit), else WD_MASS."""
+    rows = vizier(_source="J/MNRAS/508/3877/maincat", GaiaEDR3=source, _out="GaiaEDR3,MassH") if source else []
+    return next((float(r["MassH"]) for r in rows if r.get("MassH")), WD_MASS)
+
+
 def vet(sub, path=None, progress=lambda stage: None):
     """Returns (verdict, report_lines, metrics); metrics["failed"] names what failed. Raises Fault on our-side errors.
     progress(stage) is called as each slow step starts, for the live desk."""
@@ -606,7 +728,7 @@ def vet(sub, path=None, progress=lambda stage: None):
         _, source, p = min(hits)
         return "REJECTED", [f"- known signal: {source} period {p} d"], {"failed": ["known"], "known": {"source": source, "period_days": p}}
     progress("checking catalogs")
-    rs, tmag, pm, pos, source, ms = star(tic)
+    rs, tmag, pm, pos, source, ms, logg = star(tic)
     where = {"ra": round(pos[0], 6), "dec": round(pos[1], 6)} if pos else {}  # for the site's sky image
     eb = pos and known_eb(tic, *pos, period, source)
     if eb:
@@ -616,9 +738,11 @@ def vet(sub, path=None, progress=lambda stage: None):
     if data is None:
         return "REJECTED", [f"- no {'/'.join(AUTHORS)} light curve on MAST for TIC {tic}"], {"failed": ["no data"]}
     progress("measuring")
-    author, sectors, time, flux, slow, sector = data
-    m = measure(time, flux, period, t0, dur) | modulation(time, slow, period, t0, dur) | wave(time, slow, period, t0, dur) | \
-        sector_depths(time, flux, sector, period, t0, dur) | {"author": author, "sectors": sectors} | where
+    author, sectors, time, flux, slow, sector, p_ref, t0_ref = data
+    refined = {"refined_period_days": round(p_ref, 7), "refined_t0_btjd": round(t0_ref, 5)} if (p_ref, t0_ref) != (period, t0) else {}
+    period, t0 = p_ref, t0_ref  # every measurement below, and the pixels, use the refined ephemeris
+    m = measure(time, flux, period, t0, dur) | modulation(time, slow, period, t0, dur) | wave(time, slow, period, t0, dur, sector) | \
+        sector_depths(time, flux, sector, period, t0, dur) | clean_events(time, period, t0, dur) | {"author": author, "sectors": sectors} | where | refined
     m["fold"] = fold(time, flux, period, t0, dur)
     m["orbit"] = orbit(time, flux, period, t0)
     g = gaia(source) if source else {}
@@ -628,7 +752,10 @@ def vet(sub, path=None, progress=lambda stage: None):
     m |= {k: g[k] for k in ("ruwe", "ipd_multi_peak") if g.get(k) is not None}
     if rs and m["depth_ppm"] > 0:
         m |= {"rstar": round(rs, 2), "rp_rearth": round(np.sqrt(m["depth_ppm"] * 1e-6) * rs * 109.1, 1)}
-        ms = ms or g.get("mstar")
+        ms = ms or g.get("mstar") or (logg and 10 ** (logg - LOGG_SUN) * rs**2)
+        if rs < WD_RSTAR:  # 66419115: no TIC mass, so the orbit checks were skipped for a white dwarf (Gaia radius 0.016 R_sun)
+            m["white_dwarf"] = True
+            ms = ms or white_dwarf_mass(source)
         if ms:  # Kepler's third law; the longest transit is a central one on a circular orbit
             a = (ms * (period / 365.25) ** 2) ** (1 / 3) * 215.03 / rs
             t_max = period / np.pi * np.arcsin(min(1.0, (1 + np.sqrt(m["depth_ppm"] * 1e-6)) / a))

@@ -29,7 +29,9 @@ def reason(failed, known=None):
         return "No significant transit"
     if {"orbit size", "duration"} & set(failed):
         return "Impossible orbit"
-    if "red noise" in failed:
+    if "stellar wave" in failed:
+        return "Variable star"
+    if {"red noise", "events at gaps"} & set(failed):
         return "Noise or systematics"
     if "centroid" in failed:
         return "Blend (neighbouring star)"
@@ -37,9 +39,13 @@ def reason(failed, known=None):
 
 
 # records the judge was tuned on: agent reviews showed each was an eclipsing binary the judge had passed, and
-# vet.py was recalibrated against them (commit c2019d9, 2026-11-29). Add ids here when a tuning round uses records.
-CALIBRATION = {"candidates/120258315-tce-2912", "candidates/132022468-tce-1859", "candidates/141428309-tce-54525",
-               "candidates/265353588-tce-2227", "candidates/298734952-tce-414", "candidates/371165722-tce-2250"}
+# vet.py was recalibrated against them (commit c2019d9, 2026-11-29; round 6, 2026-11-30, the variability and systematics
+# reviews). Add ids here when a tuning round uses records. Matched by name, so a record keeps its label when re-judged.
+CALIBRATION = {"120258315-tce-2912", "132022468-tce-1859", "141428309-tce-54525", "265353588-tce-2227", "298734952-tce-414",
+               "371165722-tce-2250", "150166711-tce-486", "367529484-tce-326", "125736426-tce-236", "387510765-tce-2147",
+               "75315883-tce-1012", "462575057-tce-682", "233529474-tce-933", "441720079-tce-840", "441811982-tce-2080",
+               "176874136-tce-1456", "66419115-tce-310", "402777927-tce-229", "237208500-tce-1496", "464013520-tce-32611",
+               "233088466-tce-127924", "294754396-tce-199842", "120395137-tce-360"}
 SUMMARY = ("depth_ppm", "snr", "n_transits", "failed", "known")  # what the tables need; the rest is fetched per record
 
 
@@ -65,7 +71,7 @@ def load(folder):
         if folder == "candidates":
             c["priority"] = priority(c["vet"])
         c["vet"] = {k: c["vet"][k] for k in SUMMARY if k in c["vet"]}
-        if c["id"] in CALIBRATION:
+        if f.stem in CALIBRATION:
             c["calibration"] = True
         c.pop("checks", None)
         out.append(c)
