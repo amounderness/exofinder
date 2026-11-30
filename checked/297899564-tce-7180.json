@@ -1,0 +1,23 @@
+{
+  "tic": 297899564,
+  "period_days": 7.18043,
+  "t0_btjd": 2940.78,
+  "duration_hours": 20.965,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00297899564-04 (run tess2022357093041-s0060-s0060), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX EY Cep (EA, catalogued period 7.97147 d)",
+      "period_days": 7.97147,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 55.016947,
+    "dec": 81.019179
+  }
+}

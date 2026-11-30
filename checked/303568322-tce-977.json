@@ -1,0 +1,23 @@
+{
+  "tic": 303568322,
+  "period_days": 0.976691,
+  "t0_btjd": 3340.44,
+  "duration_hours": 4.621,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00303568322-02 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V3033 Cyg (EA, 115\" away)",
+      "period_days": 0.4877,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 308.567941,
+    "dec": 50.261901
+  }
+}

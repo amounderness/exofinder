@@ -1,0 +1,23 @@
+{
+  "tic": 336891993,
+  "period_days": 0.35329,
+  "t0_btjd": 2447.98,
+  "duration_hours": 0.553,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00336891993-01 (run tess2021233042500-s0042-s0043), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX ASAS J011208+0217.2 (DSCT, 0\" away)",
+      "period_days": 0.176614,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 18.032546,
+    "dec": 2.286165
+  }
+}
