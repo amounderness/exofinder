@@ -56,7 +56,11 @@ def load(folder):
     site fetches from GitHub when a row is opened."""
     out = []
     for f in sorted((vet.ROOT / folder).glob("*.json")):
-        c = json.loads(f.read_text())
+        try:
+            c = json.loads(f.read_text())
+        except ValueError:
+            print(f"skipping unreadable {f}")  # one broken file shouldn't take the site down
+            continue
         c["id"] = f"{folder}/{f.stem}"
         if folder == "candidates":
             c["priority"] = priority(c["vet"])
