@@ -16,7 +16,7 @@ REVIEWS_WANTED = 3  # independent agent reviews a potential candidate should get
 
 
 def status(c, known):
-    hits = [s for s, p in known.get(c["tic"], []) if s != "CTOI" and vet.same_signal(p, c["period_days"])]
+    hits = [s for s, p in known.get(c["tic"], []) if s != "CTOI" and vet.known_match(p, c["period_days"])]
     return "confirmed" if "confirmed" in hits else "TOI" if hits else "candidate"
 
 
@@ -129,6 +129,8 @@ def main():
     checked = sorted(load("checked"), key=lambda c: c["checked"], reverse=True)
     for c in checked:
         c["status"] = "ruled out"
+        c["reviews"] = sorted(reviews.get(c["id"].split("/", 1)[1], []), key=lambda r: r["reviewed"])
+        c["tally"] = dict(Counter(r["verdict"] for r in c["reviews"]))
         c["reason"] = reason(c["vet"].get("failed", []), c["vet"].get("known"))
     n_checked, n_accepted = Counter(c["handle"] for c in checked + cands), Counter(c["handle"] for c in cands)
     n_reviews = Counter(r["handle"] for rs in reviews.values() for r in rs)

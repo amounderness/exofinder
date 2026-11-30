@@ -52,6 +52,17 @@ export default function App() {
         <Hero data={data} live={live} />
         <Live live={live} data={data} />
         <SignalTable
+          id="planet-like"
+          title="Looked like a planet to a reviewer"
+          intro="Signals where at least one review found nothing that rules out a planet. That's still a long way from a planet: it would take telescope time to tell."
+          items={[...(data?.candidates ?? []), ...(data?.checked ?? [])].filter((c) => c.tally?.["planet-like"])}
+          error={error}
+          dateKey="accepted"
+          filters={[]}
+          empty="None yet."
+          className="mb-5"
+        />
+        <SignalTable
             id="candidates"
             title="Candidates"
             intro="These passed every automated check. Each still needs a closer look, and most will turn out to be something other than a planet."
