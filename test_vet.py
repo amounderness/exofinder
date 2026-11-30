@@ -165,6 +165,7 @@ def online():
             assert verdict == "REJECTED" and any("FAIL" in l for l in lines), (name, lines)
     finally:
         vet.known_periods, vet.known_eb, vet.accepted, vet.catalogs = real, real_eb, real_acc, real_cat
+    assert 52368076 in vet.catalogs()[1]  # TOI-125.04: single transit listed with period ".0"
     assert 257217518 in vet.catalogs()[1]  # period-less single-transit CTOI (agent review found it slipped through)
     known = vet.known_periods()
     for name, tic, p in (("TOI-1708.01, catalogued period 0.25% off", 241173474, 11.47023), ("TOI-4635 at a quarter of its period", 337129672, 12.2769)):

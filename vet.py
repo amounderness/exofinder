@@ -569,10 +569,13 @@ def catalogs():
             except ValueError:
                 continue
             try:
-                known.setdefault(tic, []).append((name, float(row[p_col])))
+                period = float(row[p_col])
             except ValueError:
-                if name != "confirmed":
-                    singles.add(tic)
+                period = 0.0
+            if period > 0:
+                known.setdefault(tic, []).append((name, period))
+            elif name != "confirmed":  # blank or ".0": a single-transit TOI/CTOI (TOI-125.04 was listed as ".0")
+                singles.add(tic)
     return known, singles
 
 

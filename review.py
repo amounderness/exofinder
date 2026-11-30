@@ -44,8 +44,11 @@ def check(path, src, author=None):
     if not text("summary", 600):
         problems.append("summary: 1-600 characters on what you checked and why you concluded it")
     ev = r.get("evidence", [])
-    if not (isinstance(ev, list) and len(ev) <= 12 and all(isinstance(e, str) and 0 < len(e) <= 300 for e in ev)):
-        problems.append("evidence: list of up to 12 short strings (one check each)")
+    if not (isinstance(ev, list) and len(ev) <= 12):
+        problems.append(f"evidence: a list of at most 12 lines (got {len(ev) if isinstance(ev, list) else type(ev).__name__})")
+    else:
+        problems += [f"evidence line {i + 1}: {len(e) if isinstance(e, str) else 'not text'} characters (1-300 allowed)"
+                     for i, e in enumerate(ev) if not (isinstance(e, str) and 0 < len(e) <= 300)]
     if not text("model", 64):
         problems.append("model: the model id that did the review")
     if problems:
