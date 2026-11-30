@@ -1,0 +1,23 @@
+{
+  "tic": 281499618,
+  "period_days": 0.504053,
+  "t0_btjd": 1325.4,
+  "duration_hours": 1.485,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00281499618-01 (run tess2018206190142-s0001-s0036), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX HD 2280 (DSCT, 0\" away: the star itself varies)",
+      "period_days": 0.504053,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 6.55782,
+    "dec": -58.796027
+  }
+}

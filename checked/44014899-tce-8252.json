@@ -1,0 +1,23 @@
+{
+  "tic": 44014899,
+  "period_days": 8.25213,
+  "t0_btjd": 2748.41,
+  "duration_hours": 2.653,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00044014899-02 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0624 Her (EA/DM, catalogued period 3.89498 d)",
+      "period_days": 3.894977,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 266.071863,
+    "dec": 14.410068
+  }
+}

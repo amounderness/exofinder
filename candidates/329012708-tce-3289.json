@@ -28,6 +28,7 @@
     "rest_depth_ppm": 1227.9,
     "sector_sigma": 0.4,
     "sector_ratio": 0.96,
+    "clean_transits": 16,
     "author": "SPOC",
     "sectors": [
       38,
@@ -1133,6 +1134,11 @@
       "name": "red noise",
       "ok": true,
       "detail": "strongest brightening at another phase SNR 4.09 vs the transit's 36.38 (fails if >= 1.0x): noise as strong as the signal"
+    },
+    {
+      "name": "events at gaps",
+      "ok": true,
+      "detail": "16 events with data a duration either side (need >= 2): the rest sit at gaps or sector edges"
     },
     {
       "name": "orbit size",

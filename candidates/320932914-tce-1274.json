@@ -25,11 +25,16 @@
     "mod_2p_noise_ppm": 469.2,
     "wave_ppm": 435.7,
     "wave_depth_left": 3.01,
+    "wave_period_days": 1.273855,
+    "wave_sine_ppm": 196.9,
+    "wave_noise_ratio": 0.53,
+    "wave_coherence": 0.92,
     "worst_sector": 80,
     "sector_depth_ppm": -95.5,
     "rest_depth_ppm": 331.4,
     "sector_sigma": -2.1,
     "sector_ratio": -0.29,
+    "clean_transits": 71,
     "author": "SPOC",
     "sectors": [
       26,
@@ -1135,6 +1140,16 @@
       "name": "red noise",
       "ok": true,
       "detail": "strongest brightening at another phase SNR 2.31 vs the transit's 7.49 (fails if >= 1.0x): noise as strong as the signal"
+    },
+    {
+      "name": "events at gaps",
+      "ok": true,
+      "detail": "71 events with data a duration either side (need >= 2): the rest sit at gaps or sector edges"
+    },
+    {
+      "name": "stellar wave",
+      "ok": true,
+      "detail": "out-of-transit wave at P: sinusoid 196.9 ppm, 0.53x control periods, phase coherence 0.92 over sectors; 435.7 ppm peak to peak, removing it leaves 3.01 of the 255.9 ppm dip (fails if > 2.0x and >= 0.6 coherent, and either < 0.5 left or the wave > 4.0x the dip): a pulsation's trough?"
     },
     {
       "name": "orbit size",

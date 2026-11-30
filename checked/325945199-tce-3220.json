@@ -1,0 +1,23 @@
+{
+  "tic": 325945199,
+  "period_days": 3.21977,
+  "t0_btjd": 2771.28,
+  "duration_hours": 1.086,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00325945199-01 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX NSV 24940 (CST, 0\" away: the star itself varies)",
+      "period_days": 3.21977,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 299.059383,
+    "dec": 11.42372
+  }
+}

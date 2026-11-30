@@ -1,0 +1,23 @@
+{
+  "tic": 309146836,
+  "period_days": 0.219743,
+  "t0_btjd": 1325.5,
+  "duration_hours": 0.521,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00309146836-03 (run tess2018206190142-s0001-s0013), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX HD 69863A (EA, catalogued period 5.42793 d)",
+      "period_days": 5.42793,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 123.816374,
+    "dec": -62.915643
+  }
+}
