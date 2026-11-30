@@ -1,0 +1,23 @@
+{
+  "tic": 326815804,
+  "period_days": 148.268,
+  "t0_btjd": 1811.99,
+  "duration_hours": 11.219,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00326815804-03 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX QX Cas (EA/DM, catalogued period 6.00471 d)",
+      "period_days": 6.00471,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 359.679842,
+    "dec": 61.160993
+  }
+}

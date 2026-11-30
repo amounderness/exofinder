@@ -1,0 +1,23 @@
+{
+  "tic": 121602960,
+  "period_days": 0.270168,
+  "t0_btjd": 3313.07,
+  "duration_hours": 1.042,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00121602960-01 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0762 Lyr (EW, 98\" away)",
+      "period_days": 0.27023,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 288.3435,
+    "dec": 40.731336
+  }
+}
