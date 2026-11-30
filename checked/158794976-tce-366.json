@@ -1,0 +1,23 @@
+{
+  "tic": 158794976,
+  "period_days": 0.365922,
+  "t0_btjd": 1683.54,
+  "duration_hours": 0.5,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00158794976-04 (run tess2019199201929-s0014-s0041), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX ASAS J191452+4230.1 (EA, catalogued period 0.772903 d)",
+      "period_days": 0.772903,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 288.718357,
+    "dec": 42.502284
+  }
+}
