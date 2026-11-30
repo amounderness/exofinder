@@ -1,0 +1,23 @@
+{
+  "tic": 278862750,
+  "period_days": 7.2761,
+  "t0_btjd": 1327.21,
+  "duration_hours": 5.826,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00278862750-02 (run tess2018206190142-s0001-s0096), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-11-30",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX NSV 17167 (CST, 1\" away: the star itself varies)",
+      "period_days": 7.2761,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 100.587639,
+    "dec": -58.183096
+  }
+}
