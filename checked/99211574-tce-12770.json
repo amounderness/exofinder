@@ -1,0 +1,23 @@
+{
+  "tic": 99211574,
+  "period_days": 12.7697,
+  "t0_btjd": 1636.67,
+  "duration_hours": 1.416,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00099211574-03 (run tess2018206190142-s0001-s0065), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-12-01",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX GW Lup (CTTS, 0\" away: the star itself varies)",
+      "period_days": 12.7697,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 236.686372,
+    "dec": -34.50991
+  }
+}

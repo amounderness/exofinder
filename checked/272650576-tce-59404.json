@@ -1,0 +1,23 @@
+{
+  "tic": 272650576,
+  "period_days": 59.4037,
+  "t0_btjd": 1704.7,
+  "duration_hours": 2.075,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00272650576-04 (run tess2019199201929-s0014-s0041), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-12-01",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX BD UMi (EA+GDOR, catalogued period 16.257 d)",
+      "period_days": 16.257,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 233.239504,
+    "dec": 70.704391
+  }
+}

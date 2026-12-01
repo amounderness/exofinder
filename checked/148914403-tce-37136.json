@@ -1,0 +1,23 @@
+{
+  "tic": 148914403,
+  "period_days": 37.1365,
+  "t0_btjd": 1691.11,
+  "duration_hours": 6.536,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00148914403-05 (run tess2019199201929-s0014-s0041), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-12-01",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX PMAK V65 (EA, catalogued period 18.2902 d)",
+      "period_days": 18.2902,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 187.183092,
+    "dec": 68.920246
+  }
+}

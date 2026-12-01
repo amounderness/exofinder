@@ -1,0 +1,23 @@
+{
+  "tic": 38699825,
+  "period_days": 34.8816,
+  "t0_btjd": 1363.61,
+  "duration_hours": 1.688,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00038699825-03 (run tess2018206190142-s0001-s0065), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-12-01",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX VW Ret (EA, catalogued period 2.08463 d)",
+      "period_days": 2.084626,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 66.397545,
+    "dec": -60.756915
+  }
+}
