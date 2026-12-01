@@ -159,9 +159,10 @@ function Header() {
 function Hero({ data, live }) {
   const c = data?.candidates ?? [], x = data?.checked ?? [];
   const tiles = [
-    [new Set([...c, ...x].map((s) => s.tic)).size, "stars searched", data],
+    [c.length + x.length, "signals checked", data], // a star can carry several signals, so this counts signals, not stars
     [x.length, "ruled out", data],
     [c.length, "candidates", data],
+    [c.filter((s) => s.reviews?.length >= REVIEWS_WANTED && s.reviews.every((r) => r.verdict === "planet-like")).length, "planet-like in every review", data],
     [live.data?.reviews_open, "waiting for review", live.data],
     [live.data?.active.length, "in progress", live.data],
   ];
@@ -174,9 +175,9 @@ function Hero({ data, live }) {
         NASA's TESS pipeline flags far more possible transits than anyone has time to follow up. We take the ones that
         never became TOIs, measure them again from the original data, and publish the result either way.
       </p>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-6">
         {tiles.map(([v, l, ok]) => (
-          <div key={l} className="rounded-xl border border-line bg-surface px-4 py-3 first:max-md:col-span-2 sm:px-5 sm:py-4">
+          <div key={l} className="rounded-xl border border-line bg-surface px-4 py-3 sm:px-5 sm:py-4">
             <b className="block text-3xl tabular-nums">{ok ? fmt(v) : "–"}</b>
             <span className="text-sm text-ink-2">{l}</span>
           </div>
