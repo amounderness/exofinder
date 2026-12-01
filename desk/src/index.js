@@ -5,7 +5,7 @@ import { DurableObject } from "cloudflare:workers";
 // go 15-30 min between steps while MAST downloads crawl, and lost reviews to a 15 min TTL
 const TTL = 60 * 60_000;
 // caps per GitHub login, separately for searching and reviewing (one owner may run a pipeline and reviewers)
-const PER_HANDLE = 5, REVIEWS_PER_HANDLE = 3, GLOBAL = 500;
+const PER_HANDLE = 5, REVIEWS_PER_HANDLE = 5, GLOBAL = 500;
 const CHUNK = 400_000; // chars; <= 1.6 MB of UTF-8
 const FILES = { "data.json": "application/json", "feed.xml": "application/atom+xml; charset=utf-8" };
 const RESULTS = ["no_signal", "ruled_out", "submitted", "reviewed", "error"];
