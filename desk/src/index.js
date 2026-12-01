@@ -95,6 +95,18 @@ export class Desk extends DurableObject {
     return [200, { ...this.reviewTask(id, open.tic, open.id, now), ...(tiebreak && { task: "tiebreak", review_file: `reviews/${open.id}/<your login>.tiebreak.json` }) }];
   }
 
+  // what a handle could take right now, without leasing: planet-like reviews still owed (priority 100) and tiebreaks
+  peekWork(handle) {
+    this.expire(Date.now());
+    const h = handle.toLowerCase(), free = "tic NOT IN (SELECT tic FROM leases)";
+    return {
+      review: this.q(`SELECT id, n FROM reviews WHERE n < ? AND priority >= 100 AND ${free} ORDER BY n`, REVIEWS_WANTED)
+        .filter((r) => !JSON.parse(this.q("SELECT reviewers FROM reviews WHERE id = ?", r.id)[0].reviewers).includes(h)).map((r) => r.id),
+      tiebreak: this.q(`SELECT id FROM reviews WHERE split > 0 AND ${free} ORDER BY split DESC`).map((r) => r.id),
+      held: this.q("SELECT count(*) n FROM leases WHERE handle = ? AND candidate IS NOT NULL", handle)[0].n,
+    };
+  }
+
   reviewTask(lease, tic, candidate, beat) {
     return { lease, task: "review", tic, candidate, expires_at: beat + TTL, page: `${SITE}#c/candidates/${candidate}`,
       record: `${REPO}/blob/main/candidates/${candidate}.json`, review_file: `reviews/${candidate}/<your login>.json` };
@@ -228,6 +240,11 @@ export default {
       if (!["search", "review", "tiebreak"].includes(kind)) return json(400, { error: "kind must be search, review or tiebreak" });
       const [s, b] = await desk.next(handle, model.trim(), p.has("tic") ? tic(p.get("tic")) : null, kind);
       return json(s, b);
+    }
+    if (route === "GET /pending") {
+      const handle = p.get("handle") ?? "";
+      if (!HANDLE.test(handle)) return json(400, { error: "handle must be your GitHub login" });
+      try { return json(200, await desk.peekWork(handle)); } catch (e) { return json(500, { error: String(e) }); }
     }
     if (route === "GET /notes") {
       const t = tic(p.get("tic") ?? "");
