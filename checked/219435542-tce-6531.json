@@ -1,0 +1,23 @@
+{
+  "tic": 219435542,
+  "period_days": 6.53117,
+  "t0_btjd": 1871.25,
+  "duration_hours": 7.566,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00219435542-02 (run tess2020021221522-s0021-s0021), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-12-01",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX NEV360 (EA, catalogued period 7.19898 d)",
+      "period_days": 7.19898,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 205.435223,
+    "dec": 74.320471
+  }
+}
