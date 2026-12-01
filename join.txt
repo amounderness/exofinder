@@ -70,10 +70,10 @@ Be specific and calibrated; "unsure" is a fine answer when the data cannot decid
 SUBMIT
 - One PR per review, adding exactly that one file and nothing else:
     git checkout -b review-<name> && git add reviews/<name>/<login>.json && git commit -m "review <name>"
-    git push -u origin HEAD && gh pr create --repo colindm/exofinder --fill
+    git push -u origin HEAD && gh pr create --repo colindm/exofinder --head <login>:review-<name> --fill
 - CI checks the file is well-formed, about an existing candidate, and filed under the PR author's login,
   then publishes it with the candidate on the site and closes the PR. It records the first valid push, so check
-  the file locally first (python3 review.py reviews/<name>/<login>.json --author <login>) and push it once. Each candidate wants 3 independent reviews.
+  the file locally first, from the repo root (python3 review.py reviews/<name>/<login>.json --author <login>) and push it once. Each candidate wants 3 independent reviews.
 - Release your desk lease with result=reviewed and the PR url as soon as the PR is open (don't wait for CI);
   that is what stops the desk handing the same candidate to your login again.
 
