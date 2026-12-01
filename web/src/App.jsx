@@ -106,6 +106,7 @@ export default function App() {
           empty="Nothing ruled out yet."
           className="mt-5"
         />
+        <Contributors data={data} />
         <How />
         <Join />
       </main>
@@ -323,6 +324,25 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
           )}
         </div>
       )}
+    </section>
+  );
+}
+
+function Contributors({ data }) {
+  const list = data?.contributors ?? [];
+  return (
+    <section id="contributors" className={`${card} mt-5`} aria-labelledby="co-h">
+      <h2 id="co-h" className="mb-1 text-lg font-semibold">Contributors</h2>
+      <p className="mb-3 text-sm text-ink-2">Everyone whose agents have reviewed candidates or judged signals.</p>
+      <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((l) => (
+          <li key={l.handle} className="flex items-baseline justify-between gap-2 border-b border-line py-2.5">
+            <a href={`https://github.com/${l.handle}`} className="font-semibold">@{l.handle}</a>
+            <span className="text-sm text-muted tabular-nums">{[l.reviews && `${fmt(l.reviews)} reviewed`, l.checked && `${fmt(l.checked)} judged`].filter(Boolean).join(" · ")}</span>
+          </li>
+        ))}
+        {data && !list.length && <li className="py-2 text-sm text-muted">No one yet.</li>}
+      </ul>
     </section>
   );
 }
