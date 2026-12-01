@@ -81,8 +81,9 @@ export default function App() {
           items={[...(data?.candidates ?? []), ...(data?.checked ?? [])].filter((c) => c.tally?.["planet-like"])}
           error={error}
           dateKey="accepted"
-          filters={[]}
-          empty="None yet."
+          filters={[["", "All", () => true], ["good", "Good", (c) => standing(c) === "good"], ["unsure", "Unsure", (c) => standing(c) === "unsure"], ["negative", "Negative", (c) => standing(c) === "negative"]]}
+          sortKey="score"
+          empty="None here."
           className="mb-5"
         />
         <SignalTable
@@ -188,10 +189,21 @@ function Hero({ data, live }) {
 }
 
 const LY_PER_PC = 3.2616;
-const val = (c, k) => (k === "depth" ? c.vet.depth_ppm ?? -Infinity : k === "distance" ? c.vet.distance_pc ?? Infinity : k === "snr" ? c.vet.snr ?? -Infinity : k === "status" ? (c.reason ?? c.status) : c[k]);
+// how a reviewed signal stands: good (most reviews planet-like), negative (ruled out, or most false positive), else unsure
+const standing = (c) => {
+  const rs = c.reviews ?? [], n = (v) => rs.filter((r) => r.verdict === v).length;
+  if (c.status !== "candidate" || 2 * n("false-positive") > rs.length) return "negative";
+  return 2 * n("planet-like") > rs.length ? "good" : "unsure";
+};
+const RANK = { good: 2, unsure: 1, negative: 0 };
+const score = (c) => { // best first: standing, then net planet-like votes, then more reviews, then signal strength
+  const rs = c.reviews ?? [], n = (v) => rs.filter((r) => r.verdict === v).length;
+  return RANK[standing(c)] * 1e6 + (n("planet-like") - n("false-positive") + 10) * 1e4 + rs.length * 1e2 + Math.min(c.vet.snr ?? 0, 99);
+};
+const val = (c, k) => (k === "score" ? score(c) : k === "depth" ? c.vet.depth_ppm ?? -Infinity : k === "distance" ? c.vet.distance_pc ?? Infinity : k === "snr" ? c.vet.snr ?? -Infinity : k === "status" ? (c.reason ?? c.status) : c[k]);
 
-function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, className = "" }) {
-  const [sort, setSort] = useState({ k: dateKey, dir: -1 });
+function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, className = "", sortKey }) {
+  const [sort, setSort] = useState({ k: sortKey ?? dateKey, dir: -1 });
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE); // long tables start collapsed
