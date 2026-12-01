@@ -20,10 +20,19 @@ function useHash() {
   return [hash, replace];
 }
 
+// once a candidate has all its reviews: the verdict most reviewers gave, or "Split" when no verdict has a majority
+function outcome(c) {
+  const [top, n] = Object.entries(c.tally ?? {}).sort((a, b) => b[1] - a[1])[0];
+  if (2 * n <= c.reviews.length) return ["◑", "text-muted", "Reviewers split"];
+  const [icon, color, label] = VERDICT[top];
+  return [icon, color, `${label} (${n} of ${c.reviews.length})`];
+}
+
 function Badge({ c }) {
   const [icon, color, label] =
     c.status === "ruled out" ? ["✗", "text-critical", c.reason]
     : isUp(c) ? ["✓", "text-good", c.status === "TOI" ? "TOI" : "Confirmed"]
+    : c.reviews?.length >= REVIEWS_WANTED ? outcome(c)
     : c.reviews?.length ? ["◐", "text-muted", `${c.reviews.length} of ${REVIEWS_WANTED} reviews`]
     : ["○", "text-muted", "Awaiting review"];
   return (
