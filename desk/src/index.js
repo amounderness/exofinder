@@ -144,8 +144,11 @@ export class Desk extends DurableObject {
         for (const c of cands) {
           const id = c.id.replace(/^candidates\//, "");
           const who = [...new Set([...(before.get(id) ?? []), ...(c.reviews ?? []).map((r) => r.handle.toLowerCase())])];
-          const verdicts = new Set((c.reviews ?? []).map((r) => r.verdict)); // split: all reviews in, they disagree (or all unsure), no tiebreak yet
-          const split = who.length === REVIEWS_WANTED && (c.reviews ?? []).length === REVIEWS_WANTED && (verdicts.size > 1 || verdicts.has("unsure"));
+          const verdicts = new Set((c.reviews ?? []).map((r) => r.verdict)); // split: all reviews in, they disagree or are unsure, no tiebreak yet
+          // a unanimous planet-like call that leaned on a cheaper model also gets a tiebreak, which should be the strongest model
+          const cheap = (c.reviews ?? []).some((r) => !/fable/i.test(r.model ?? ""));
+          const split = who.length === REVIEWS_WANTED && (c.reviews ?? []).length === REVIEWS_WANTED &&
+            (verdicts.size > 1 || verdicts.has("unsure") || (verdicts.has("planet-like") && cheap));
           this.q("INSERT INTO reviews (id, tic, n, reviewers, priority, split) VALUES (?, ?, ?, ?, ?, ?)", id, c.tic, who.length, JSON.stringify(who), c.priority ?? 0, split ? 1 : 0);
         }
       }
