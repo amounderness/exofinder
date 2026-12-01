@@ -1,0 +1,23 @@
+{
+  "tic": 251078096,
+  "period_days": 0.390039,
+  "t0_btjd": 1411.03,
+  "duration_hours": 1.132,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00251078096-02 (run tess2018292093539-s0004-s0004), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-12-01",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX KK Cet (EB, catalogued period 0.584636 d)",
+      "period_days": 0.584636,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 37.191554,
+    "dec": -2.487815
+  }
+}
