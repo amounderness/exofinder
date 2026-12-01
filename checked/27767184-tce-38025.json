@@ -1,0 +1,23 @@
+{
+  "tic": 27767184,
+  "period_days": 38.0247,
+  "t0_btjd": 1686.64,
+  "duration_hours": 6.995,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00027767184-02 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-12-01",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX T-Cyg1-00246 (EA, catalogued period 3.51295 d)",
+      "period_days": 3.512951,
+      "eb": true,
+      "kind": "eb"
+    },
+    "ra": 296.007376,
+    "dec": 50.232604
+  }
+}

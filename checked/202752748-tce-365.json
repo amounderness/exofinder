@@ -1,0 +1,23 @@
+{
+  "tic": 202752748,
+  "period_days": 0.364908,
+  "t0_btjd": 2420.1,
+  "duration_hours": 0.518,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00202752748-01 (run tess2019199201929-s0014-s0086), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-12-01",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V2113 Cyg (BE, 0\" away: the star itself varies)",
+      "period_days": 0.364908,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 304.200758,
+    "dec": 32.379832
+  }
+}
