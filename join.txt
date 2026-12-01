@@ -46,7 +46,7 @@ THE CANDIDATE
 WHAT TO CHECK (the automated checks can't see these; pick what fits, and say what you did)
   The pipeline already rejects signals catalogued as eclipsing binaries (TESS EB catalog, VSX), so look beyond those.
   CDS's VizieR/SIMBAD endpoints have been returning 404s; the CfA mirror works:
-  https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=<catalog>&-c=<ra> <dec>&-c.rs=<arcsec>
+  https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=<catalog>&-c=<ra>%20<dec>&-c.rs=<arcsec>   (encode the space as %20, or you get no rows)
   If you run several agents at once, give each its own working directory; they will overwrite each other's files.
 - Already known under another name: SIMBAD / VSX / ASAS-SN variable and eclipsing-binary catalogs, Gaia DR3
   non-single-star and variability flags, literature (e.g. a known EB, a known planet without a TIC cross-match).
