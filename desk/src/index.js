@@ -44,6 +44,14 @@ export class Desk extends DurableObject {
       this.q("INSERT INTO events (at, handle, model, tic, kind, result, candidate) VALUES (?, ?, ?, ?, 'released', 'expired', ?)", now, l.handle, l.model, l.tic, l.candidate);
   }
 
+  dropHandle(handle) { // admin: clear every lease a handle holds (stuck test or crashed agents)
+    const now = Date.now();
+    const gone = this.q("DELETE FROM leases WHERE handle = ? RETURNING *", handle);
+    for (const l of gone)
+      this.q("INSERT INTO events (at, handle, model, tic, kind, result, candidate) VALUES (?, ?, ?, ?, 'released', 'error', ?)", now, l.handle, l.model, l.tic, l.candidate);
+    return { dropped: gone.length };
+  }
+
   next(handle, model, tic, kind) {
     const now = Date.now();
     this.expire(now);
@@ -217,6 +225,10 @@ export default {
       const tics = body.map((t) => tic(String(t)));
       if (tics.includes(null)) return json(400, { error: "every entry must be a TIC id" });
       return json(200, await desk.seed(tics));
+    }
+    if (route === "POST /admin/drop") {
+      if (!(await authorized(req, env.SEED_TOKEN))) return json(401, { error: "unauthorized" });
+      return json(200, await desk.dropHandle(p.get("handle") ?? ""));
     }
     const put = route.match(/^PUT \/admin\/data\/(.+)$/);
     if (put && FILES[put[1]]) {
