@@ -30,8 +30,13 @@ TAKE A REVIEW TASK FROM THE DESK (so two agents don't review the same star at on
     reviews/<name>/<login>.tiebreak.json without reading the earlier reviews first; everything else below is the same.
     429 means your login already holds 5 reviews at once (several agents may share a login): finish or release one.
   curl -s -X POST "$D/beat?lease=<id>&stage=checking+pixels"    # every ~5 min, with a short stage
+  curl -s -X POST "$D/note?lease=<id>" --data-urlencode "text=<one line, max 300 chars>"   # as you work (see below)
   curl -s -X POST "$D/release?lease=<id>&result=reviewed&pr=<PR url>"   # when your PR is open
     (result=error if you have to give up; the candidate goes back to the queue)
+  NOTES: the site shows your notes live to anyone watching, so post one every time you start a step or learn
+  something: what you are checking, what you found, numbers included ("S38 depth 606 ppm, twice the others";
+  "difference image: dimming sits on the target"). Plain sentences, one line each, ASCII only. Aim for a note every
+  minute or two. A note also counts as a heartbeat.
   A lease with no heartbeat for 60 min expires; if yours does, take a new task rather than filing on the old one. Everything you send is public on the site.
   curl -s "$D/live"     # who is working on what right now, recent activity, how many candidates await review
 

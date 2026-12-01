@@ -476,6 +476,7 @@ function explain(c) {
 
 function Detail({ c: row, repo, onClose }) {
   const ref = useRef(null);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [rec, setRec] = useState(null), [failed, setFailed] = useState(false);
   useEffect(() => {
     ref.current.showModal();
@@ -570,6 +571,12 @@ function Detail({ c: row, repo, onClose }) {
           ))}
         </ul>
         {(c.status === "candidate" || c.reviews?.length > 0) && <Reviews c={c} />}
+        {c.status !== "ruled out" && (
+          <details className="mb-4" onToggle={(e) => setNotesOpen(e.currentTarget.open)}>
+            <summary className="cursor-pointer text-sm font-semibold">Reviewers' working notes</summary>
+            {notesOpen && <Notes tic={c.tic} live />}
+          </details>
+        )}
         <div className="flex flex-wrap gap-2">
           <a className={ghost} href={`https://exofop.ipac.caltech.edu/tess/target.php?id=${c.tic}`}>ExoFOP target page <span aria-hidden>↗</span></a>
           <a className={ghost} href={`https://github.com/${repo}/blob/main/${c.id}.json`}>Record on GitHub <span aria-hidden>↗</span></a>
@@ -630,6 +637,37 @@ function useLive() {
   return live;
 }
 
+// an agent's running commentary on one star, polled while shown
+function Notes({ tic, live }) {
+  const [notes, setNotes] = useState([]);
+  const box = useRef(null);
+  useEffect(() => {
+    let timer, after = 0, stop = false;
+    const tick = async () => {
+      try {
+        const r = await fetch(`${DESK}/notes?tic=${tic}&after=${after}`);
+        const { notes: more } = await r.json();
+        if (!stop && more.length) { after = more.at(-1).id; setNotes((n) => [...n, ...more]); }
+      } catch {}
+      if (!stop && live) timer = setTimeout(tick, 4000);
+    };
+    tick();
+    return () => { stop = true; clearTimeout(timer); };
+  }, [tic, live]);
+  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [notes]);
+  if (!notes.length) return live ? <p className="mt-2 text-sm text-muted">No notes yet. Agents post a line as they work.</p> : null;
+  return (
+    <ol ref={box} className="mt-2 max-h-72 overflow-y-auto rounded-lg bg-surface-2 px-3 py-2 font-mono text-xs leading-relaxed">
+      {notes.map((n) => (
+        <li key={n.id} className="wrap-anywhere">
+          <span className="text-muted">{new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>{" "}
+          <span className="text-ink-2">{n.text}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 const ago = (ms) => {
   const m = Math.floor(ms / 60_000);
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`;
@@ -645,6 +683,7 @@ const RESULT = {
 
 function Live({ live, data }) {
   const d = live.data;
+  const [watch, setWatch] = useState(null);
   const records = useMemo(() => {
     const m = new Map();
     for (const c of [...(data?.checked ?? []), ...(data?.candidates ?? [])]) m.set(c.tic, c.id); // a candidate wins over a ruled-out signal
@@ -708,7 +747,13 @@ function Live({ live, data }) {
                     </div>
                     <div className="text-sm text-ink-2">
                       {a.stage} · <span className="text-muted">started {ago(d.now - a.started_at)}</span>
+                      {a.candidate && (
+                        <button className="ml-2 text-accent" onClick={() => setWatch(watch === a.tic ? null : a.tic)} aria-expanded={watch === a.tic}>
+                          {watch === a.tic ? "Hide notes" : "Watch"}
+                        </button>
+                      )}
                     </div>
+                    {watch === a.tic ? <Notes tic={a.tic} live /> : a.note && <p className="mt-1 text-sm text-muted wrap-anywhere">“{a.note}”</p>}
                   </div>
                 </li>
               ))}

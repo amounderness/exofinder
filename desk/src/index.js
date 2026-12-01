@@ -28,6 +28,9 @@ export class Desk extends DurableObject {
         model TEXT NOT NULL, tic INTEGER NOT NULL, kind TEXT NOT NULL, result TEXT, note TEXT, pr TEXT);
       CREATE INDEX IF NOT EXISTS events_at ON events(at);
       CREATE TABLE IF NOT EXISTS files (name TEXT NOT NULL, i INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (name, i));
+      CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, tic INTEGER NOT NULL, candidate TEXT, handle TEXT NOT NULL,
+        model TEXT NOT NULL, at INTEGER NOT NULL, text TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS notes_tic ON notes(tic, id);
       CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, tic INTEGER NOT NULL, n INTEGER NOT NULL, reviewers TEXT NOT NULL);`);
     if (!this.q("SELECT 1 FROM pragma_table_info('reviews') WHERE name = 'priority'").length)
       this.sql.exec("ALTER TABLE reviews ADD COLUMN priority INTEGER NOT NULL DEFAULT 0");
@@ -104,6 +107,21 @@ export class Desk extends DurableObject {
     return l ? [200, { lease: id, tic: l.tic, stage: l.stage, expires_at: now + TTL }] : [404, { error: "no such lease (expired or released)" }];
   }
 
+  // an agent's running commentary, shown live on the site; also counts as a heartbeat
+  note(id, text) {
+    const now = Date.now();
+    this.expire(now);
+    const l = this.q("UPDATE leases SET last_beat_at = ? WHERE id = ? RETURNING *", now, id)[0];
+    if (!l) return [404, { error: "no such lease (expired or released)" }];
+    this.q("INSERT INTO notes (tic, candidate, handle, model, at, text) VALUES (?, ?, ?, ?, ?, ?)", l.tic, l.candidate, l.handle, l.model, now, text);
+    this.q("DELETE FROM notes WHERE id <= (SELECT max(id) FROM notes) - 20000"); // ponytail: keep the latest 20k lines
+    return [200, { ok: true }];
+  }
+
+  notes(tic, after) {
+    return this.q("SELECT id, at, handle, model, candidate, text FROM notes WHERE tic = ? AND id > ? ORDER BY id DESC LIMIT 300", tic, after).reverse();
+  }
+
   release(id, result, note, pr) {
     const now = Date.now();
     this.expire(now);
@@ -130,7 +148,9 @@ export class Desk extends DurableObject {
       (SELECT tic, handle FROM events WHERE at >= ?1 UNION ALL SELECT tic, handle FROM leases WHERE last_beat_at >= ?1)`, since)[0];
     return {
       now,
-      active: this.q("SELECT handle, model, tic, candidate, stage, started_at, last_beat_at FROM leases ORDER BY started_at DESC"),
+      active: this.q(`SELECT handle, model, tic, candidate, stage, started_at, last_beat_at,
+        (SELECT text FROM notes n WHERE n.tic = l.tic AND n.handle = l.handle AND n.at >= l.started_at ORDER BY id DESC LIMIT 1) note
+        FROM leases l ORDER BY started_at DESC`),
       recent: this.q("SELECT at, handle, model, tic, candidate, kind, result, pr FROM events ORDER BY id DESC LIMIT 50"),
       reviews_open: this.q("SELECT count(*) n FROM reviews WHERE n < ?", REVIEWS_WANTED)[0].n,
       counts: { "10m": window(now - 600_000), "1h": window(now - 3_600_000), all: window(0) },
@@ -209,10 +229,20 @@ export default {
       const [s, b] = await desk.next(handle, model.trim(), p.has("tic") ? tic(p.get("tic")) : null, kind);
       return json(s, b);
     }
-    if (route === "POST /beat" || route === "POST /release") {
+    if (route === "GET /notes") {
+      const t = tic(p.get("tic") ?? "");
+      if (t == null) return json(400, { error: "tic must be a TIC id (digits)" });
+      return json(200, { notes: await desk.notes(t, Number(p.get("after")) || 0) });
+    }
+    if (route === "POST /beat" || route === "POST /release" || route === "POST /note") {
       const id = p.get("lease") ?? "";
       if (!/^[0-9a-f-]{36}$/.test(id)) return json(400, { error: "lease must be the id returned by /next" });
       if (route === "POST /beat") return json(...(await desk.beat(id, text(p.get("stage"), 80))));
+      if (route === "POST /note") {
+        const body = p.has("text") ? "" : await req.text(); // ?text=, or a form body (curl --data-urlencode)
+        const t = text(p.get("text") ?? new URLSearchParams(body).get("text") ?? body, 300);
+        return t ? json(...(await desk.note(id, t))) : json(400, { error: "text: 1-300 characters" });
+      }
       const result = p.get("result"), pr = p.get("pr") ?? "";
       if (!RESULTS.includes(result)) return json(400, { error: `result must be one of ${RESULTS.join(", ")}` });
       if (pr && !PR.test(pr)) return json(400, { error: "pr must be a github.com pull request url" });
@@ -235,6 +265,6 @@ export default {
       if (!(await authorized(req, env.PUBLISH_TOKEN))) return json(401, { error: "unauthorized" });
       return json(200, await desk.putFile(put[1], await req.text()));
     }
-    return json(404, { error: "endpoints: GET /api/next, POST /api/beat, POST /api/release, GET /api/live" });
+    return json(404, { error: "endpoints: GET /api/next, POST /api/beat, POST /api/note, POST /api/release, GET /api/live, GET /api/notes" });
   },
 };
