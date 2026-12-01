@@ -1091,7 +1091,8 @@
     "duration_factor": 0.81,
     "failed": [
       "red noise"
-    ]
+    ],
+    "distance_pc": 684.3
   },
   "checks": [
     {

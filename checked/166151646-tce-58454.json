@@ -1061,7 +1061,8 @@
       "odd/even",
       "secondary",
       "radius"
-    ]
+    ],
+    "distance_pc": 1770.4
   },
   "checks": [
     {

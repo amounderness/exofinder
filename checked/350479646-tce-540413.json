@@ -913,7 +913,8 @@
       "transits",
       "red noise",
       "events at gaps"
-    ]
+    ],
+    "distance_pc": 164.0
   },
   "checks": [
     {

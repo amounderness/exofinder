@@ -1091,7 +1091,8 @@
     "duration_factor": 6.45,
     "failed": [
       "duration"
-    ]
+    ],
+    "distance_pc": 801.4
   },
   "checks": [
     {

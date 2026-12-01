@@ -1104,7 +1104,8 @@
       "eccentric secondary",
       "red noise",
       "orbit size"
-    ]
+    ],
+    "distance_pc": 692.5
   },
   "checks": [
     {

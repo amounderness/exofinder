@@ -1089,7 +1089,8 @@
       "odd/even",
       "eccentric secondary",
       "duration"
-    ]
+    ],
+    "distance_pc": 148.8
   },
   "checks": [
     {

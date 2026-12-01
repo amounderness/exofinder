@@ -1083,7 +1083,8 @@
     "rp_rearth": 3.0,
     "failed": [
       "signal"
-    ]
+    ],
+    "distance_pc": 382.2
   },
   "checks": [
     {

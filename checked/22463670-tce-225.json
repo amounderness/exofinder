@@ -1092,7 +1092,8 @@
     "failed": [
       "red noise",
       "orbit size"
-    ]
+    ],
+    "distance_pc": 479.4
   },
   "checks": [
     {

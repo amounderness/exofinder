@@ -1090,7 +1090,8 @@
     "rp_rearth": 25.2,
     "failed": [
       "radius"
-    ]
+    ],
+    "distance_pc": 873.7
   },
   "checks": [
     {

@@ -14,6 +14,7 @@
     "known": {
       "source": "TOI",
       "period_days": 1.8361503
-    }
+    },
+    "distance_pc": 414.5
   }
 }

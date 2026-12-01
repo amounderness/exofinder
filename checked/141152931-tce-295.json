@@ -1122,7 +1122,8 @@
     "failed": [
       "secondary",
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 142.5
   },
   "checks": [
     {

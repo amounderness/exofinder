@@ -1128,7 +1128,8 @@
       "signal",
       "stellar wave",
       "duration"
-    ]
+    ],
+    "distance_pc": 333.2
   },
   "checks": [
     {

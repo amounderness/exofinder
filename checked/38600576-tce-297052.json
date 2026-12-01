@@ -1131,7 +1131,8 @@
     "failed": [
       "transits",
       "red noise"
-    ]
+    ],
+    "distance_pc": 195.4
   },
   "checks": [
     {

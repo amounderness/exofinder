@@ -890,7 +890,8 @@
     "failed": [
       "transits",
       "odd/even"
-    ]
+    ],
+    "distance_pc": 181.5
   },
   "checks": [
     {

@@ -1086,7 +1086,8 @@
     "failed": [
       "signal",
       "orbit size"
-    ]
+    ],
+    "distance_pc": 996.0
   },
   "checks": [
     {

@@ -1114,7 +1114,8 @@
     "failed": [
       "odd/even",
       "events at gaps"
-    ]
+    ],
+    "distance_pc": 321.0
   },
   "checks": [
     {

@@ -1095,7 +1095,8 @@
       "signal",
       "red noise",
       "orbit size"
-    ]
+    ],
+    "distance_pc": 285.7
   },
   "checks": [
     {

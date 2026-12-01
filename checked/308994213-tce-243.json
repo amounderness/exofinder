@@ -1112,7 +1112,8 @@
     "rp_rearth": 3.9,
     "failed": [
       "stellar wave"
-    ]
+    ],
+    "distance_pc": 194.3
   },
   "checks": [
     {

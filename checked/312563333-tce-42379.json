@@ -1082,7 +1082,8 @@
       "transits",
       "radius",
       "events at gaps"
-    ]
+    ],
+    "distance_pc": 1520.8
   },
   "checks": [
     {

@@ -1106,7 +1106,8 @@
       "transits",
       "radius",
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 720.2
   },
   "checks": [
     {

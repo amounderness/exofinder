@@ -1089,7 +1089,8 @@
       "transits",
       "red noise",
       "duration"
-    ]
+    ],
+    "distance_pc": 118.0
   },
   "checks": [
     {

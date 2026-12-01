@@ -1065,7 +1065,8 @@
     "failed": [
       "eccentric secondary",
       "red noise"
-    ]
+    ],
+    "distance_pc": 92.8
   },
   "checks": [
     {

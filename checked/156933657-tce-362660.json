@@ -492,7 +492,8 @@
     "failed": [
       "signal",
       "red noise"
-    ]
+    ],
+    "distance_pc": 156.9
   },
   "checks": [
     {

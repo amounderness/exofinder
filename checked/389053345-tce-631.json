@@ -1099,7 +1099,8 @@
       "red noise",
       "stellar wave",
       "duration"
-    ]
+    ],
+    "distance_pc": 44.8
   },
   "checks": [
     {

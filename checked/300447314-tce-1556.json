@@ -1105,7 +1105,8 @@
     "duration_factor": 1.24,
     "failed": [
       "signal"
-    ]
+    ],
+    "distance_pc": 183.6
   },
   "checks": [
     {

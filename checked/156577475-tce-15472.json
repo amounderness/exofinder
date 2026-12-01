@@ -1092,7 +1092,8 @@
     "failed": [
       "radius",
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 263.1
   },
   "checks": [
     {

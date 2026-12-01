@@ -1075,7 +1075,8 @@
     "rp_rearth": 3.4,
     "failed": [
       "odd/even"
-    ]
+    ],
+    "distance_pc": 130.8
   },
   "checks": [
     {

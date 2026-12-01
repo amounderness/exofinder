@@ -1128,7 +1128,8 @@
       "transits",
       "eccentric secondary",
       "red noise"
-    ]
+    ],
+    "distance_pc": 2677.1
   },
   "checks": [
     {

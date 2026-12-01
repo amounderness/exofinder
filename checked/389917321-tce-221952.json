@@ -1119,7 +1119,8 @@
       "radius",
       "eccentric secondary",
       "events at gaps"
-    ]
+    ],
+    "distance_pc": 57.8
   },
   "checks": [
     {

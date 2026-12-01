@@ -1061,7 +1061,8 @@
     "centroid": {
       "skipped": "saturated star (Tmag 7.2)"
     },
-    "failed": []
+    "failed": [],
+    "distance_pc": 31.1
   },
   "checks": [
     {

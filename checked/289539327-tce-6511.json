@@ -1102,7 +1102,8 @@
     "rp_rearth": 4.8,
     "failed": [
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 294.9
   },
   "checks": [
     {

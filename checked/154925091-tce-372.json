@@ -1107,7 +1107,8 @@
     "failed": [
       "signal",
       "stellar wave"
-    ]
+    ],
+    "distance_pc": 222.5
   },
   "checks": [
     {

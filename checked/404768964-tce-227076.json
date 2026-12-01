@@ -1072,7 +1072,8 @@
     "ipd_multi_peak": 0.0,
     "failed": [
       "red noise"
-    ]
+    ],
+    "distance_pc": 9625.7
   },
   "checks": [
     {

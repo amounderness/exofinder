@@ -1077,7 +1077,8 @@
       "signal",
       "secondary",
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 286.4
   },
   "checks": [
     {

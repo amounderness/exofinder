@@ -578,7 +578,8 @@
       "signal",
       "transits",
       "odd/even"
-    ]
+    ],
+    "distance_pc": 332.3
   },
   "checks": [
     {

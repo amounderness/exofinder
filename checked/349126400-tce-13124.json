@@ -1028,7 +1028,8 @@
       "transits",
       "events at gaps",
       "duration"
-    ]
+    ],
+    "distance_pc": 108.8
   },
   "checks": [
     {

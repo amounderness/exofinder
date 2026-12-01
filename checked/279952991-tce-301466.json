@@ -1079,7 +1079,8 @@
       "radius",
       "red noise",
       "events at gaps"
-    ]
+    ],
+    "distance_pc": 8068.6
   },
   "checks": [
     {

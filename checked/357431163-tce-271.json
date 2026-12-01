@@ -1083,7 +1083,8 @@
     "failed": [
       "odd/even",
       "orbit at 2P"
-    ]
+    ],
+    "distance_pc": 517.3
   },
   "checks": [
     {

@@ -1089,7 +1089,8 @@
       "offset_sigma": 0.8,
       "sectors": 1
     },
-    "failed": []
+    "failed": [],
+    "distance_pc": 1564.8
   },
   "checks": [
     {

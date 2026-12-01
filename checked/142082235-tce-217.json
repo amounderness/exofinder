@@ -1097,7 +1097,8 @@
     "failed": [
       "stellar wave",
       "orbit size"
-    ]
+    ],
+    "distance_pc": 729.3
   },
   "checks": [
     {

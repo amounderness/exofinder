@@ -1087,7 +1087,8 @@
     ],
     "failed": [
       "stellar wave"
-    ]
+    ],
+    "distance_pc": 500.0
   },
   "checks": [
     {

@@ -1128,7 +1128,8 @@
     "failed": [
       "red noise",
       "stellar wave"
-    ]
+    ],
+    "distance_pc": 265.1
   },
   "checks": [
     {

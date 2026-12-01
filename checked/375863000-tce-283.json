@@ -1100,7 +1100,8 @@
       "signal",
       "secondary",
       "orbit size"
-    ]
+    ],
+    "distance_pc": 157.9
   },
   "checks": [
     {

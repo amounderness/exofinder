@@ -1083,7 +1083,8 @@
       "transits",
       "odd/even",
       "duration"
-    ]
+    ],
+    "distance_pc": 42.4
   },
   "checks": [
     {

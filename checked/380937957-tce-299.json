@@ -1085,7 +1085,8 @@
     ],
     "failed": [
       "red noise"
-    ]
+    ],
+    "distance_pc": 1432.2
   },
   "checks": [
     {

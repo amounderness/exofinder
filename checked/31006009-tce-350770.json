@@ -1066,7 +1066,8 @@
     "failed": [
       "transits",
       "radius"
-    ]
+    ],
+    "distance_pc": 7393.4
   },
   "checks": [
     {

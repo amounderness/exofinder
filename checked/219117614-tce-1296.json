@@ -1131,7 +1131,8 @@
     "failed": [
       "secondary",
       "duration"
-    ]
+    ],
+    "distance_pc": 31.4
   },
   "checks": [
     {

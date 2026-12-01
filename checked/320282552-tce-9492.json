@@ -1088,7 +1088,8 @@
       "transits",
       "odd/even",
       "red noise"
-    ]
+    ],
+    "distance_pc": 114.8
   },
   "checks": [
     {

@@ -1123,7 +1123,8 @@
       "secondary",
       "red noise",
       "stellar wave"
-    ]
+    ],
+    "distance_pc": 186.0
   },
   "checks": [
     {

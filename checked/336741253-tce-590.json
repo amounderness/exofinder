@@ -1082,7 +1082,8 @@
     "rp_rearth": 2.1,
     "failed": [
       "orbit at 2P"
-    ]
+    ],
+    "distance_pc": 52.7
   },
   "checks": [
     {

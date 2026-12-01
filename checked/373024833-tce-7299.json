@@ -1074,7 +1074,8 @@
     "failed": [
       "signal",
       "transits"
-    ]
+    ],
+    "distance_pc": 131.1
   },
   "checks": [
     {

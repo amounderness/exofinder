@@ -1101,7 +1101,8 @@
       "secondary",
       "red noise",
       "duration"
-    ]
+    ],
+    "distance_pc": 32.5
   },
   "checks": [
     {

@@ -1077,7 +1077,8 @@
       "signal",
       "transits",
       "red noise"
-    ]
+    ],
+    "distance_pc": 99.5
   },
   "checks": [
     {

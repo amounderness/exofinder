@@ -1119,7 +1119,8 @@
       "signal",
       "red noise",
       "stellar wave"
-    ]
+    ],
+    "distance_pc": 443.7
   },
   "checks": [
     {

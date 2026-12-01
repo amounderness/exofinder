@@ -1096,7 +1096,8 @@
       "odd/even",
       "orbit at 2P",
       "red noise"
-    ]
+    ],
+    "distance_pc": 585.3
   },
   "checks": [
     {

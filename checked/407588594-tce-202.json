@@ -1095,7 +1095,8 @@
     "failed": [
       "secondary",
       "stellar wave"
-    ]
+    ],
+    "distance_pc": 343.7
   },
   "checks": [
     {

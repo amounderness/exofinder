@@ -1133,7 +1133,8 @@
     "centroid": {
       "skipped": "transit not measurable in the pixels"
     },
-    "failed": []
+    "failed": [],
+    "distance_pc": 200.6
   },
   "checks": [
     {

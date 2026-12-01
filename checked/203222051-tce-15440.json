@@ -1087,7 +1087,8 @@
       "odd/even",
       "events at gaps",
       "duration"
-    ]
+    ],
+    "distance_pc": 43.5
   },
   "checks": [
     {

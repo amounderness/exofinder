@@ -1092,7 +1092,8 @@
       "secondary",
       "radius",
       "red noise"
-    ]
+    ],
+    "distance_pc": 1131.3
   },
   "checks": [
     {

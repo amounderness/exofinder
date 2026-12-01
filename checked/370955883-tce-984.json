@@ -1106,7 +1106,8 @@
       "eccentric secondary",
       "stellar wave",
       "duration"
-    ]
+    ],
+    "distance_pc": 6.5
   },
   "checks": [
     {

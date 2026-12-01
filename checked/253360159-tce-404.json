@@ -1098,7 +1098,8 @@
       "secondary",
       "radius",
       "stellar wave"
-    ]
+    ],
+    "distance_pc": 1906.3
   },
   "checks": [
     {

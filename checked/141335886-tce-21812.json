@@ -1129,7 +1129,8 @@
       "signal",
       "radius",
       "red noise"
-    ]
+    ],
+    "distance_pc": 310.7
   },
   "checks": [
     {

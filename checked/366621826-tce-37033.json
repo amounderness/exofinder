@@ -1086,7 +1086,8 @@
     "rp_rearth": 325.0,
     "failed": [
       "radius"
-    ]
+    ],
+    "distance_pc": 502.7
   },
   "checks": [
     {

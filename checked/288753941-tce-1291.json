@@ -1094,7 +1094,8 @@
     "rp_rearth": 0.1,
     "failed": [
       "red noise"
-    ]
+    ],
+    "distance_pc": 43.5
   },
   "checks": [
     {

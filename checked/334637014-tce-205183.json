@@ -1043,7 +1043,8 @@
     "failed": [
       "signal",
       "odd/even"
-    ]
+    ],
+    "distance_pc": 38.7
   },
   "checks": [
     {

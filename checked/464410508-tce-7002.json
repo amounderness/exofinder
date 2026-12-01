@@ -1097,7 +1097,8 @@
     "duration_factor": 0.46,
     "failed": [
       "secondary"
-    ]
+    ],
+    "distance_pc": 50.5
   },
   "checks": [
     {

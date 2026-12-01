@@ -1087,7 +1087,8 @@
     "failed": [
       "secondary",
       "red noise"
-    ]
+    ],
+    "distance_pc": 34.3
   },
   "checks": [
     {

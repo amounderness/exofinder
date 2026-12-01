@@ -963,7 +963,8 @@
     "failed": [
       "red noise",
       "events at gaps"
-    ]
+    ],
+    "distance_pc": 129.0
   },
   "checks": [
     {

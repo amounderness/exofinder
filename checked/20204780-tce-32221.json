@@ -1081,7 +1081,8 @@
       "signal",
       "odd/even",
       "red noise"
-    ]
+    ],
+    "distance_pc": 47.6
   },
   "checks": [
     {

@@ -1080,7 +1080,8 @@
     },
     "failed": [
       "centroid"
-    ]
+    ],
+    "distance_pc": 420.2
   },
   "checks": [
     {

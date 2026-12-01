@@ -1106,7 +1106,8 @@
     "failed": [
       "signal",
       "secondary"
-    ]
+    ],
+    "distance_pc": 73.3
   },
   "checks": [
     {

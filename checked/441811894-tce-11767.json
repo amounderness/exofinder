@@ -1111,7 +1111,8 @@
       "signal",
       "red noise",
       "duration"
-    ]
+    ],
+    "distance_pc": 41.2
   },
   "checks": [
     {

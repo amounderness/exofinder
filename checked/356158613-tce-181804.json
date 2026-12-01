@@ -582,7 +582,8 @@
     "duration_factor": 0.45,
     "failed": [
       "odd/even"
-    ]
+    ],
+    "distance_pc": 56.3
   },
   "checks": [
     {

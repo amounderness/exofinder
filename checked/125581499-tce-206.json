@@ -1089,7 +1089,8 @@
     "failed": [
       "secondary",
       "orbit size"
-    ]
+    ],
+    "distance_pc": 219.0
   },
   "checks": [
     {

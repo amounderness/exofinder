@@ -1082,7 +1082,8 @@
     "rp_rearth": 1.2,
     "failed": [
       "secondary"
-    ]
+    ],
+    "distance_pc": 23.6
   },
   "checks": [
     {

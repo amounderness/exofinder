@@ -1090,7 +1090,8 @@
     "duration_factor": 0.44,
     "failed": [
       "orbit size"
-    ]
+    ],
+    "distance_pc": 192.8
   },
   "checks": [
     {

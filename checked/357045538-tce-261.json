@@ -1126,7 +1126,8 @@
       "secondary",
       "red noise",
       "orbit size"
-    ]
+    ],
+    "distance_pc": 227.6
   },
   "checks": [
     {

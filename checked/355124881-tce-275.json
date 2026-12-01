@@ -1104,7 +1104,8 @@
       "secondary",
       "stellar wave",
       "orbit size"
-    ]
+    ],
+    "distance_pc": 180.4
   },
   "checks": [
     {

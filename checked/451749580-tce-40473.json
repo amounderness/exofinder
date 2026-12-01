@@ -1079,7 +1079,8 @@
     ],
     "failed": [
       "odd/even"
-    ]
+    ],
+    "distance_pc": 537.4
   },
   "checks": [
     {

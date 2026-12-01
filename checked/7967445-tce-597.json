@@ -1093,7 +1093,8 @@
       "signal",
       "odd/even",
       "orbit at 2P"
-    ]
+    ],
+    "distance_pc": 69.6
   },
   "checks": [
     {

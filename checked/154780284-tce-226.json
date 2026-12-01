@@ -1100,7 +1100,8 @@
       "secondary",
       "eccentric secondary",
       "orbit size"
-    ]
+    ],
+    "distance_pc": 231.4
   },
   "checks": [
     {

@@ -1099,7 +1099,8 @@
     "rp_rearth": 4.4,
     "failed": [
       "transits"
-    ]
+    ],
+    "distance_pc": 100.0
   },
   "checks": [
     {

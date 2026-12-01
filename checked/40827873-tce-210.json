@@ -1099,7 +1099,8 @@
     "failed": [
       "radius",
       "stellar wave"
-    ]
+    ],
+    "distance_pc": 1819.3
   },
   "checks": [
     {

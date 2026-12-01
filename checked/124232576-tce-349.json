@@ -1100,7 +1100,8 @@
       "signal",
       "secondary",
       "stellar wave"
-    ]
+    ],
+    "distance_pc": 148.3
   },
   "checks": [
     {

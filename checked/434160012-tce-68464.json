@@ -1062,7 +1062,8 @@
       "transits",
       "odd/even",
       "radius"
-    ]
+    ],
+    "distance_pc": 562.4
   },
   "checks": [
     {

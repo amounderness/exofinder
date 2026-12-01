@@ -47,7 +47,7 @@ CALIBRATION = {"120258315-tce-2912", "132022468-tce-1859", "141428309-tce-54525"
                "75315883-tce-1012", "462575057-tce-682", "233529474-tce-933", "441720079-tce-840", "441811982-tce-2080",
                "176874136-tce-1456", "66419115-tce-310", "402777927-tce-229", "237208500-tce-1496", "464013520-tce-32611",
                "233088466-tce-127924", "294754396-tce-199842", "120395137-tce-360"}
-SUMMARY = ("depth_ppm", "snr", "n_transits", "failed", "known")  # what the tables need; the rest is fetched per record
+SUMMARY = ("depth_ppm", "snr", "n_transits", "failed", "known", "distance_pc")  # what the tables need; the rest is fetched per record
 
 
 def priority(v):

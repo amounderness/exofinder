@@ -1085,7 +1085,8 @@
     "failed": [
       "odd/even",
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 78.6
   },
   "checks": [
     {

@@ -1102,7 +1102,8 @@
       "signal",
       "transits",
       "radius"
-    ]
+    ],
+    "distance_pc": 7256.4
   },
   "checks": [
     {

@@ -1081,7 +1081,8 @@
       "transits",
       "odd/even",
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 49.5
   },
   "checks": [
     {

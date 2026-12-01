@@ -1091,7 +1091,8 @@
     "duration_factor": 0.64,
     "failed": [
       "transits"
-    ]
+    ],
+    "distance_pc": 75.7
   },
   "checks": [
     {

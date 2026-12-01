@@ -1107,7 +1107,8 @@
     "failed": [
       "eccentric secondary",
       "events at gaps"
-    ]
+    ],
+    "distance_pc": 124.0
   },
   "checks": [
     {

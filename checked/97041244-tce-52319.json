@@ -1051,7 +1051,8 @@
     "failed": [
       "odd/even",
       "red noise"
-    ]
+    ],
+    "distance_pc": 155.9
   },
   "checks": [
     {

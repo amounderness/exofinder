@@ -1088,7 +1088,8 @@
       "secondary",
       "eccentric secondary",
       "duration"
-    ]
+    ],
+    "distance_pc": 277.9
   },
   "checks": [
     {

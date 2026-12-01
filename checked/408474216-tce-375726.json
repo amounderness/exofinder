@@ -401,7 +401,8 @@
     "duration_factor": 0.63,
     "failed": [
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 97.9
   },
   "checks": [
     {

@@ -1077,7 +1077,8 @@
       "secondary",
       "radius",
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 424.3
   },
   "checks": [
     {

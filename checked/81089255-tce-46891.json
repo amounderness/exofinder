@@ -14,6 +14,7 @@
     "known": {
       "source": "TOI/CTOI single-transit",
       "period_days": null
-    }
+    },
+    "distance_pc": 564.2
   }
 }

@@ -1119,7 +1119,8 @@
       "odd/even",
       "eccentric secondary",
       "red noise"
-    ]
+    ],
+    "distance_pc": 62.4
   },
   "checks": [
     {

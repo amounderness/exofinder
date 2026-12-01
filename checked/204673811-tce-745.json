@@ -1094,7 +1094,8 @@
     "duration_factor": 1.94,
     "failed": [
       "stellar wave"
-    ]
+    ],
+    "distance_pc": 221.8
   },
   "checks": [
     {

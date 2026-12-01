@@ -185,7 +185,8 @@ function Hero({ data, live }) {
   );
 }
 
-const val = (c, k) => (k === "depth" ? c.vet.depth_ppm ?? -Infinity : k === "snr" ? c.vet.snr ?? -Infinity : k === "status" ? (c.reason ?? c.status) : c[k]);
+const LY_PER_PC = 3.2616;
+const val = (c, k) => (k === "depth" ? c.vet.depth_ppm ?? -Infinity : k === "distance" ? c.vet.distance_pc ?? Infinity : k === "snr" ? c.vet.snr ?? -Infinity : k === "status" ? (c.reason ?? c.status) : c[k]);
 
 function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, className = "" }) {
   const [sort, setSort] = useState({ k: dateKey, dir: -1 });
@@ -197,6 +198,7 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
     ["period_days", "Period (d)", true],
     ["depth", "Depth (ppm)", true],
     ["snr", "SNR", true],
+    ["distance", "Distance (ly)", true],
     ["status", dateKey === "checked" ? "Why not" : "Reviews"],
     ["handle", "By"],
     [dateKey, dateKey === "checked" ? "Checked" : "Accepted"],
@@ -284,6 +286,7 @@ function SignalTable({ id, title, intro, items, error, dateKey, filters, empty, 
                 <td className={`${td} text-right max-sm:order-4 max-sm:text-left`}>{fmt(c.period_days, 4)}{sm(" d")}</td>
                 <td className={`${td} text-right max-sm:order-4 max-sm:text-left`}>{fmt(c.vet.depth_ppm)}{c.vet.depth_ppm != null && sm(" ppm")}</td>
                 <td className={`${td} text-right max-sm:order-4 max-sm:text-left`}>{sm("SNR ")}{fmt(c.vet.snr, 1)}</td>
+                <td className={`${td} text-right max-sm:order-4 max-sm:text-left`}>{c.vet.distance_pc ? fmt(c.vet.distance_pc * LY_PER_PC) : "–"}{c.vet.distance_pc != null && sm(" ly")}</td>
                 <td className={`${td} max-sm:order-2 max-sm:col-span-2 max-sm:whitespace-normal`}>
                   <Badge c={c} />
                   {c.calibration && <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-ink-2">Used to tune the checks</span>}
@@ -470,6 +473,7 @@ function Detail({ c: row, repo, onClose }) {
     ["Depth", `${fmt(v.depth_ppm)} ppm`],
     ["SNR", fmt(v.snr, 1)],
     ["Transits", fmt(v.n_transits)],
+    ["Distance", v.distance_pc ? `${fmt(v.distance_pc * LY_PER_PC)} light years` : "–"],
     ["Data", v.author ? `${v.author}, ${v.sectors?.length ?? 0} sectors` : "–"],
     ["Submitted by", <a className="text-accent" href={`https://github.com/${c.handle}`}>@{c.handle}</a>],
     ["Model", c.model || "–"],

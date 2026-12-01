@@ -18,6 +18,7 @@
       "kind": "companion"
     },
     "ra": 25.938103,
-    "dec": -6.0445
+    "dec": -6.0445,
+    "distance_pc": 21.3
   }
 }

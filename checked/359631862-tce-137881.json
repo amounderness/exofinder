@@ -1119,7 +1119,8 @@
       "signal",
       "radius",
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 476.9
   },
   "checks": [
     {

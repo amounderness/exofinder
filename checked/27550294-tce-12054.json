@@ -1091,7 +1091,8 @@
     "ipd_multi_peak": 30.0,
     "failed": [
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 25.6
   },
   "checks": [
     {

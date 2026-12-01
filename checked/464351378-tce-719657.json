@@ -422,7 +422,8 @@
       "radius",
       "eccentric secondary",
       "red noise"
-    ]
+    ],
+    "distance_pc": 657.7
   },
   "checks": [
     {

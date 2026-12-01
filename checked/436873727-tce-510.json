@@ -1094,7 +1094,8 @@
       "secondary",
       "orbit at 2P",
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 86.4
   },
   "checks": [
     {

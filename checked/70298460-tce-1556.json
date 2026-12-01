@@ -1074,7 +1074,8 @@
     "ipd_multi_peak": 0.0,
     "failed": [
       "signal"
-    ]
+    ],
+    "distance_pc": 130.9
   },
   "checks": [
     {

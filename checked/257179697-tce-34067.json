@@ -1095,7 +1095,8 @@
       "odd/even",
       "red noise",
       "events at gaps"
-    ]
+    ],
+    "distance_pc": 88.5
   },
   "checks": [
     {

@@ -1097,7 +1097,8 @@
       "orbit at 2P",
       "red noise",
       "stellar wave"
-    ]
+    ],
+    "distance_pc": 126.9
   },
   "checks": [
     {

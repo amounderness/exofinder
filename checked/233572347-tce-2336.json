@@ -1086,7 +1086,8 @@
     "failed": [
       "odd/even",
       "radius"
-    ]
+    ],
+    "distance_pc": 1415.7
   },
   "checks": [
     {

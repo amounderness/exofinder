@@ -436,7 +436,8 @@
     "duration_factor": 0.79,
     "failed": [
       "events at gaps"
-    ]
+    ],
+    "distance_pc": 30.0
   },
   "checks": [
     {

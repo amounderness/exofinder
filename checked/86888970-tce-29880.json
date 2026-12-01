@@ -1083,7 +1083,8 @@
     "failed": [
       "secondary",
       "radius"
-    ]
+    ],
+    "distance_pc": 508.4
   },
   "checks": [
     {

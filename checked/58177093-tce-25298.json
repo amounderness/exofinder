@@ -1093,7 +1093,8 @@
       "signal",
       "eccentric secondary",
       "red noise"
-    ]
+    ],
+    "distance_pc": 128.4
   },
   "checks": [
     {

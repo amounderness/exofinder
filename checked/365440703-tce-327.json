@@ -1081,7 +1081,8 @@
       "signal",
       "secondary",
       "radius"
-    ]
+    ],
+    "distance_pc": 425.2
   },
   "checks": [
     {

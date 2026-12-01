@@ -930,7 +930,8 @@
       "odd/even",
       "radius",
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 381.8
   },
   "checks": [
     {

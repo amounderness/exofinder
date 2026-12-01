@@ -510,7 +510,8 @@ def load(tic, period, t0, dur):
 
 
 def star(tic):
-    """(radius in R_sun, TESS magnitude, (pmRA, pmDEC) in mas/yr, (ra, dec), Gaia source id, mass in M_sun, log g in cgs) from TIC v8;
+    """(radius in R_sun, TESS magnitude, (pmRA, pmDEC) in mas/yr, (ra, dec), Gaia source id, mass in M_sun, log g in cgs,
+    distance in pc) from TIC v8;
     missing values are None / 0."""
     from astroquery.mast import Catalogs
 
@@ -521,7 +522,7 @@ def star(tic):
     val = lambda k: float(t[k][0]) if len(t) and np.isfinite(t[k][0]) else None
     pos = (val("ra"), val("dec")) if val("ra") is not None else None
     source = str(t["GAIA"][0]) if len(t) and str(t["GAIA"][0]).isdigit() else None  # DR2 id; the same in DR3 for most stars
-    return val("rad"), val("Tmag"), (val("pmRA") or 0.0, val("pmDEC") or 0.0), pos, source, val("mass"), val("logg")
+    return val("rad"), val("Tmag"), (val("pmRA") or 0.0, val("pmDEC") or 0.0), pos, source, val("mass"), val("logg"), val("d")
 
 
 # matching a catalogue entry for the *same* period is looser: single-sector TOI periods are often a few 0.1% off
@@ -728,8 +729,9 @@ def vet(sub, path=None, progress=lambda stage: None):
         _, source, p = min(hits)
         return "REJECTED", [f"- known signal: {source} period {p} d"], {"failed": ["known"], "known": {"source": source, "period_days": p}}
     progress("checking catalogs")
-    rs, tmag, pm, pos, source, ms, logg = star(tic)
+    rs, tmag, pm, pos, source, ms, logg, dist = star(tic)
     where = {"ra": round(pos[0], 6), "dec": round(pos[1], 6)} if pos else {}  # for the site's sky image
+    where |= {"distance_pc": round(dist, 1)} if dist else {}
     eb = pos and known_eb(tic, *pos, period, source)
     if eb:
         return "REJECTED", [f"- known eclipsing binary: {eb[0]}, period {eb[1]} d"], {"failed": ["known"], "known": {"source": eb[0], "period_days": eb[1], "eb": eb[2] == "eb", "kind": eb[2]}} | where

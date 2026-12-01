@@ -1100,7 +1100,8 @@
       "signal",
       "stellar wave",
       "orbit size"
-    ]
+    ],
+    "distance_pc": 720.0
   },
   "checks": [
     {

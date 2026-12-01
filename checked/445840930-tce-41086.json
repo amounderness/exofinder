@@ -1036,7 +1036,8 @@
       "transits",
       "odd/even",
       "red noise"
-    ]
+    ],
+    "distance_pc": 226.6
   },
   "checks": [
     {

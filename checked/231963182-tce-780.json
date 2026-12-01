@@ -1092,7 +1092,8 @@
       "signal",
       "secondary",
       "red noise"
-    ]
+    ],
+    "distance_pc": 456.1
   },
   "checks": [
     {

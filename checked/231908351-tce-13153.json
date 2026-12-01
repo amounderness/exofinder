@@ -1092,7 +1092,8 @@
     "failed": [
       "transits",
       "duration"
-    ]
+    ],
+    "distance_pc": 211.7
   },
   "checks": [
     {

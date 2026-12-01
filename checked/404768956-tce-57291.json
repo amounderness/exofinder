@@ -1118,7 +1118,8 @@
     "failed": [
       "signal",
       "eccentric secondary"
-    ]
+    ],
+    "distance_pc": 5728.6
   },
   "checks": [
     {

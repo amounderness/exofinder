@@ -1102,7 +1102,8 @@
       "secondary",
       "stellar wave",
       "duration"
-    ]
+    ],
+    "distance_pc": 57.8
   },
   "checks": [
     {

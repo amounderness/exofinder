@@ -1119,7 +1119,8 @@
       "signal",
       "radius",
       "events at gaps"
-    ]
+    ],
+    "distance_pc": 8056.5
   },
   "checks": [
     {

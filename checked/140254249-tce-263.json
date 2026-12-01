@@ -1098,7 +1098,8 @@
       "odd/even",
       "red noise",
       "stellar wave"
-    ]
+    ],
+    "distance_pc": 654.0
   },
   "checks": [
     {

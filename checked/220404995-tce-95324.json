@@ -1067,7 +1067,8 @@
       "transits",
       "odd/even",
       "events at gaps"
-    ]
+    ],
+    "distance_pc": 121.0
   },
   "checks": [
     {

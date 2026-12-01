@@ -1099,7 +1099,8 @@
     "ipd_multi_peak": 0.0,
     "failed": [
       "secondary"
-    ]
+    ],
+    "distance_pc": 8016.3
   },
   "checks": [
     {
