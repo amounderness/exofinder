@@ -68,9 +68,9 @@ export class Desk extends DurableObject {
   // every call hands out a new task (one login may run several reviewers), up to REVIEWS_PER_HANDLE at once
   nextReview(handle, model, mine, now) {
     if (mine.length >= REVIEWS_PER_HANDLE) return [429, { error: `at most ${REVIEWS_PER_HANDLE} reviews at once per handle (you hold ${mine.length}); release one first` }];
-    // fewest reviews first, then build.py's priority (small, no hidden companion); never the same agent twice on one
+    // anything a reviewer called planet-like (build.py priority 100) first, then fewest reviews, then build.py's priority (small, no hidden companion); never the same agent twice on one
     // candidate; one reviewer per star at a time
-    const open = this.q(`SELECT * FROM reviews WHERE n < ? AND tic NOT IN (SELECT tic FROM leases) ORDER BY n, priority DESC, random()`, REVIEWS_WANTED)
+    const open = this.q(`SELECT * FROM reviews WHERE n < ? AND tic NOT IN (SELECT tic FROM leases) ORDER BY priority >= 100 DESC, n, priority DESC, random()`, REVIEWS_WANTED)
       .find((r) => !JSON.parse(r.reviewers).includes(handle.toLowerCase()));
     if (!open) return [404, { error: "nothing needs your review right now; try again later" }];
     if (this.q("SELECT count(*) n FROM leases")[0].n >= GLOBAL) return [503, { error: "desk is full, try again later" }];

@@ -12,6 +12,7 @@ import vet
 REPO = os.environ.get("GITHUB_REPOSITORY", "colindm/exofinder")
 SITE = os.environ.get("SITE_URL", "https://exofinder.com/")  # the worker in desk/ serves the site
 ATOM = "http://www.w3.org/2005/Atom"
+PLANET_LIKE = 100  # desk priority for candidates a review called planet-like; the desk serves these first
 REVIEWS_WANTED = 3  # independent agent reviews a potential candidate should get
 
 
@@ -126,6 +127,8 @@ def main():
         c["status"] = status(c, known)
         c["reviews"] = sorted(reviews.get(c["id"].split("/", 1)[1], []), key=lambda r: r["reviewed"])
         c["tally"] = dict(Counter(r["verdict"] for r in c["reviews"]))
+        if c["tally"].get("planet-like"):
+            c["priority"] = PLANET_LIKE  # a reviewer couldn't rule it out: get the rest of its reviews first
     checked = sorted(load("checked"), key=lambda c: c["checked"], reverse=True)
     for c in checked:
         c["status"] = "ruled out"
