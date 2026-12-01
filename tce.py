@@ -14,6 +14,7 @@ import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -181,6 +182,13 @@ def desk(path, method="POST", **q):
         return {"error": str(e)}
 
 
+JUDGE_LIMIT = 1800  # s; the slowest healthy judgements take ~10 min
+
+
+def stuck(*_):
+    raise vet.Fault(f"no result after {JUDGE_LIMIT} s")
+
+
 def judge(r):
     """vet.py on one shortlisted signal, leased on the desk while it runs. Returns a one-line summary."""
     tic = int(r["ticid"])
@@ -201,7 +209,11 @@ def judge(r):
            "duration_hours": round(num(r, "tce_duration"), 3), "model": MODEL,
            "notes": f"SPOC TCE {r['tceid']} (run {r['run'].split('_')[0]}), not a known TOI/CTOI/planet; judged by vet.py."}
     try:
-        verdict, lines, m = vet.vet(sub, progress=progress)
+        signal.alarm(JUDGE_LIMIT)  # MAST calls pass timeout=None to requests, so a dead connection hangs forever
+        try:
+            verdict, lines, m = vet.vet(sub, progress=progress)
+        finally:
+            signal.alarm(0)
         vet.record(sub, verdict, m, HANDLE, name(r))
         result = "submitted" if verdict == "ACCEPTED" else "ruled_out"
     except Exception as e:
@@ -248,7 +260,7 @@ def run(workers, publish_every, limit):
     todo = [r for r in shortlist() if not done(r)][:limit]
     print(f"{len(todo)} shortlisted signals to judge with {workers} workers", flush=True)
     last = time.time()
-    with ProcessPoolExecutor(workers) as ex:  # processes: lightkurve/astroquery downloads are not thread-safe
+    with ProcessPoolExecutor(workers, initializer=signal.signal, initargs=(signal.SIGALRM, stuck)) as ex:  # processes: lightkurve/astroquery downloads are not thread-safe
         for i, f in enumerate(as_completed([ex.submit(judge, r) for r in todo]), 1):
             line = f.result()
             print(f"[{i}/{len(todo)}] {line}", flush=True)
