@@ -20,12 +20,25 @@ function useHash() {
   return [hash, replace];
 }
 
+// one wedge per wanted review, filled in by verdict: green planet-like, gray unsure, red false positive, empty if not in yet
+const WEDGE = { "planet-like": "fill-good", unsure: "fill-muted", "false-positive": "fill-critical" };
+function Pie({ c }) {
+  const order = ["planet-like", "unsure", "false-positive"];
+  const got = c.reviews.map((r) => r.verdict).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const pt = (i) => { const a = (2 * Math.PI * i) / REVIEWS_WANTED - Math.PI / 2; return `${6 + 5 * Math.cos(a)} ${6 + 5 * Math.sin(a)}`; };
+  return (
+    <svg viewBox="0 0 12 12" className="inline size-4 align-[-3px]" role="img" aria-label={got.join(", ")}>
+      {got.slice(0, REVIEWS_WANTED).map((v, i) => <path key={i} d={`M6 6L${pt(i)}A5 5 0 0 1 ${pt(i + 1)}Z`} className={WEDGE[v]} />)}
+      <circle cx="6" cy="6" r="5" fill="none" className="stroke-muted" strokeWidth="1" />
+    </svg>
+  );
+}
+
 // once a candidate has all its reviews: the verdict most reviewers gave, or "Split" when no verdict has a majority
 function outcome(c) {
   const [top, n] = Object.entries(c.tally ?? {}).sort((a, b) => b[1] - a[1])[0];
-  if (2 * n <= c.reviews.length) return ["◑", "text-muted", "Reviewers split"];
-  const [icon, color, label] = VERDICT[top];
-  return [icon, color, `${label} (${n} of ${c.reviews.length})`];
+  if (2 * n <= c.reviews.length) return [<Pie c={c} />, "", "Reviewers split"];
+  return [<Pie c={c} />, "", `${VERDICT[top][2]} (${n} of ${c.reviews.length})`];
 }
 
 function Badge({ c }) {
@@ -33,8 +46,8 @@ function Badge({ c }) {
     c.status === "ruled out" ? ["✗", "text-critical", c.reason]
     : isUp(c) ? ["✓", "text-good", c.status === "TOI" ? "TOI" : "Confirmed"]
     : c.reviews?.length >= REVIEWS_WANTED ? outcome(c)
-    : c.reviews?.length ? ["◐", "text-muted", `${c.reviews.length} of ${REVIEWS_WANTED} reviews`]
-    : ["○", "text-muted", "Awaiting review"];
+    : c.reviews?.length ? [<Pie c={c} />, "", `${c.reviews.length} of ${REVIEWS_WANTED} reviews`]
+    : [<Pie c={{ reviews: [] }} />, "", "Awaiting review"];
   return (
     <span className="inline-flex items-center gap-1 text-sm">
       <i aria-hidden className={`font-bold not-italic ${color}`}>{icon}</i>
