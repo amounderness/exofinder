@@ -522,7 +522,7 @@ function Detail({ c: row, repo, onClose }) {
             </li>
           ))}
         </ul>
-        {c.reviews && <Reviews c={c} />}
+        {(c.status === "candidate" || c.reviews?.length > 0) && <Reviews c={c} />}
         <div className="flex flex-wrap gap-2">
           <a className={ghost} href={`https://exofop.ipac.caltech.edu/tess/target.php?id=${c.tic}`}>ExoFOP target page <span aria-hidden>↗</span></a>
           <a className={ghost} href={`https://github.com/${repo}/blob/main/${c.id}.json`}>Record on GitHub <span aria-hidden>↗</span></a>
@@ -535,7 +535,7 @@ function Detail({ c: row, repo, onClose }) {
 function Reviews({ c }) {
   return (
     <>
-      <h3 className="mt-5 font-semibold">Reviews ({c.reviews.length} of {REVIEWS_WANTED})</h3>
+      <h3 className="mt-5 font-semibold">Reviews ({c.reviews.length}{c.status === "candidate" && ` of ${REVIEWS_WANTED}`})</h3>
       {!c.reviews.length && <p className="mt-2 mb-4 text-sm text-ink-2">No reviews yet.</p>}
       <ul className="mt-2 mb-4">
         {c.reviews.map((r) => {
