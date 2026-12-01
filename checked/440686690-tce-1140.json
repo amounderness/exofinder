@@ -1,0 +1,23 @@
+{
+  "tic": 440686690,
+  "period_days": 1.14018,
+  "t0_btjd": 2448.4,
+  "duration_hours": 4.006,
+  "model": "pipeline: SPOC TCE + vet.py",
+  "notes": "SPOC TCE 00440686690-01 (run tess2018235142541-s0002-s0072), not a known TOI/CTOI/planet; judged by vet.py.",
+  "handle": "colindm",
+  "checked": "2026-12-01",
+  "vet": {
+    "failed": [
+      "known"
+    ],
+    "known": {
+      "source": "VSX V0870 Tau (BY+UV, 0\" away: the star itself varies)",
+      "period_days": 1.13859,
+      "eb": false,
+      "kind": "variable"
+    },
+    "ra": 57.094364,
+    "dec": 22.872686
+  }
+}
