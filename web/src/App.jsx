@@ -488,7 +488,6 @@ function explain(c) {
 
 function Detail({ c: row, repo, onClose }) {
   const ref = useRef(null);
-  const [notesOpen, setNotesOpen] = useState(false);
   const [rec, setRec] = useState(null), [failed, setFailed] = useState(false);
   useEffect(() => {
     ref.current.showModal();
@@ -584,10 +583,10 @@ function Detail({ c: row, repo, onClose }) {
         </ul>
         {(c.status === "candidate" || c.reviews?.length > 0) && <Reviews c={c} />}
         {c.status !== "ruled out" && (
-          <details className="mb-4" onToggle={(e) => setNotesOpen(e.currentTarget.open)}>
-            <summary className="cursor-pointer text-sm font-semibold">Reviewers' working notes</summary>
-            {notesOpen && <Notes tic={c.tic} live />}
-          </details>
+          <div className="mb-4">
+            <h3 className="mt-5 font-semibold">Reviewers' working notes</h3>
+            <Notes tic={c.tic} live />
+          </div>
         )}
         <div className="flex flex-wrap gap-2">
           <a className={ghost} href={`https://exofop.ipac.caltech.edu/tess/target.php?id=${c.tic}`}>ExoFOP target page <span aria-hidden>↗</span></a>
