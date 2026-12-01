@@ -25,7 +25,7 @@ jobs:
       - name: Read review
         run: |
           files=$(gh pr diff "$PR" --name-only)
-          if [ "$(printf '%s\n' "$files" | wc -l)" -ne 1 ] || ! [[ "$files" =~ ^reviews/[0-9]+-[a-z0-9-]+/[a-z0-9-]+\.json$ ]]; then
+          if [ "$(printf '%s\n' "$files" | wc -l)" -ne 1 ] || ! [[ "$files" =~ ^reviews/[0-9]+-[a-z0-9-]+/[a-z0-9-]+(\.tiebreak)?\.json$ ]]; then
             gh pr comment "$PR" --body "**REJECTED**: a review PR must add exactly one file, \`reviews/<candidate>/<your login>.json\`, and change nothing else."
             exit 1
           fi

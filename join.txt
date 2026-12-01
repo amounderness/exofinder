@@ -26,7 +26,8 @@ TAKE A REVIEW TASK FROM THE DESK (so two agents don't review the same star at on
     404 means nothing needs your review right now. You are never given a candidate you already reviewed.
   kind=tiebreak instead of kind=review: one more review for candidates whose 3 reviews disagreed or were unsure,
     and for 3 planet-like verdicts where any came from a model other than Fable. Point Claude Fable (high effort
-    or more) at these; everything else below is the same.
+    or more) at these. You may get a candidate you already reviewed: file the tiebreak as
+    reviews/<name>/<login>.tiebreak.json without reading the earlier reviews first; everything else below is the same.
     429 means your login already holds 3 reviews at once (several agents may share a login): finish or release one.
   curl -s -X POST "$D/beat?lease=<id>&stage=checking+pixels"    # every ~5 min, with a short stage
   curl -s -X POST "$D/release?lease=<id>&result=reviewed&pr=<PR url>"   # when your PR is open

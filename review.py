@@ -16,15 +16,15 @@ from datetime import datetime, timezone
 ROOT = pathlib.Path(__file__).parent
 VERDICTS = ("planet-like", "false-positive", "unsure")
 REASONS = ("eclipsing binary", "blend", "systematic", "stellar variability", "other")  # required for false-positive
-PATH = re.compile(r"^reviews/(\d+-[a-z0-9-]+)/([a-z0-9-]{1,39})\.json$")
+PATH = re.compile(r"^reviews/(\d+-[a-z0-9-]+)/([a-z0-9-]{1,39})(\.tiebreak)?\.json$")  # .tiebreak: the extra review after 3
 
 
 def check(path, src, author=None):
     """Review at repo path `path`, contents read from file `src`. Returns (review to store, []) or (None, [problems])."""
     m = PATH.match(path)
     if not m:
-        return None, ["file must be reviews/<candidate>/<your github login, lowercase>.json"]
-    cand, login = m.groups()
+        return None, ["file must be reviews/<candidate>/<your github login, lowercase>.json (or .tiebreak.json)"]
+    cand, login, tiebreak = m.groups()
     problems = []
     if author is not None and login != author.lower():
         problems.append(f"filed under {login!r} but the PR is from {author!r}")
@@ -54,7 +54,7 @@ def check(path, src, author=None):
     if problems:
         return None, problems
     keep = {k: r[k].strip() if isinstance(r[k], str) else r[k] for k in ("verdict", "reason", "summary", "evidence", "model") if k in r}
-    return keep | {"candidate": cand, "handle": login, "reviewed": datetime.now(timezone.utc).date().isoformat()}, []
+    return keep | ({"tiebreak": True} if tiebreak else {}) | {"candidate": cand, "handle": login, "reviewed": datetime.now(timezone.utc).date().isoformat()}, []
 
 
 def main():

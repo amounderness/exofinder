@@ -73,14 +73,15 @@ export class Desk extends DurableObject {
     if (mine.length >= REVIEWS_PER_HANDLE) return [429, { error: `at most ${REVIEWS_PER_HANDLE} reviews at once per handle (you hold ${mine.length}); release one first` }];
     // anything a reviewer called planet-like (build.py priority 100) first, then fewest reviews, then build.py's priority (small, no hidden companion); never the same agent twice on one
     // candidate; one reviewer per star at a time
-    const open = this.q(`SELECT * FROM reviews WHERE ${tiebreak ? "split = 1" : "n < ?"} AND tic NOT IN (SELECT tic FROM leases) ORDER BY priority >= 100 DESC, n, priority DESC, random()`, ...(tiebreak ? [] : [REVIEWS_WANTED]))
-      .find((r) => !JSON.parse(r.reviewers).includes(handle.toLowerCase()));
+    // tiebreaks: unanimous planet-like calls first (split 2), then disagreements; an earlier reviewer may take one, filed separately
+    const open = this.q(`SELECT * FROM reviews WHERE ${tiebreak ? "split > 0" : "n < ?"} AND tic NOT IN (SELECT tic FROM leases) ORDER BY ${tiebreak ? "split DESC, " : ""}priority >= 100 DESC, n, priority DESC, random()`, ...(tiebreak ? [] : [REVIEWS_WANTED]))
+      .find((r) => tiebreak || !JSON.parse(r.reviewers).includes(handle.toLowerCase()));
     if (!open) return [404, { error: tiebreak ? "no split verdicts need a tiebreak right now; try again later" : "nothing needs your review right now; try again later" }];
     if (this.q("SELECT count(*) n FROM leases")[0].n >= GLOBAL) return [503, { error: "desk is full, try again later" }];
     const id = crypto.randomUUID();
     this.q("INSERT INTO leases (id, handle, model, tic, stage, started_at, last_beat_at, candidate) VALUES (?, ?, ?, ?, 'reviewing', ?, ?, ?)", id, handle, model, open.tic, now, now, open.id);
     this.q("INSERT INTO events (at, handle, model, tic, kind, candidate) VALUES (?, ?, ?, ?, 'leased', ?)", now, handle, model, open.tic, open.id);
-    return [200, { ...this.reviewTask(id, open.tic, open.id, now), ...(tiebreak && { task: "tiebreak" }) }];
+    return [200, { ...this.reviewTask(id, open.tic, open.id, now), ...(tiebreak && { task: "tiebreak", review_file: `reviews/${open.id}/<your login>.tiebreak.json` }) }];
   }
 
   reviewTask(lease, tic, candidate, beat) {
@@ -104,8 +105,9 @@ export class Desk extends DurableObject {
       now, l.handle, l.model, l.tic, result, note || null, pr || null, l.candidate);
     if (result !== "error" && !l.candidate) this.q("INSERT INTO queue (tic, done) VALUES (?, 1) ON CONFLICT DO UPDATE SET done = 1", l.tic);
     if (result === "reviewed" && l.candidate) { // count it now; the published data catches up when CI has merged the review
-      const r = this.q("SELECT reviewers FROM reviews WHERE id = ?", l.candidate)[0];
-      if (r) {
+      const r = this.q("SELECT reviewers, n, split FROM reviews WHERE id = ?", l.candidate)[0];
+      if (r && r.split && r.n >= REVIEWS_WANTED) this.q("UPDATE reviews SET split = 0 WHERE id = ?", l.candidate); // that was the tiebreak
+      else if (r) {
         const who = [...new Set([...JSON.parse(r.reviewers), l.handle.toLowerCase()])];
         this.q("UPDATE reviews SET reviewers = ?, n = ?, split = 0 WHERE id = ?", JSON.stringify(who), who.length, l.candidate); // a tiebreak is done once
       }
@@ -143,13 +145,14 @@ export class Desk extends DurableObject {
         this.q("DELETE FROM reviews");
         for (const c of cands) {
           const id = c.id.replace(/^candidates\//, "");
-          const who = [...new Set([...(before.get(id) ?? []), ...(c.reviews ?? []).map((r) => r.handle.toLowerCase())])];
-          const verdicts = new Set((c.reviews ?? []).map((r) => r.verdict)); // split: all reviews in, they disagree or are unsure, no tiebreak yet
+          const who = [...new Set([...(before.get(id) ?? []), ...(c.reviews ?? []).filter((r) => !r.tiebreak).map((r) => r.handle.toLowerCase())])];
+          const normal = (c.reviews ?? []).filter((r) => !r.tiebreak);
+          const verdicts = new Set(normal.map((r) => r.verdict)); // split: all reviews in, they disagree or are unsure, no tiebreak yet
           // a unanimous planet-like call that leaned on a cheaper model also gets a tiebreak, which should be the strongest model
-          const cheap = (c.reviews ?? []).some((r) => !/fable/i.test(r.model ?? ""));
-          const split = who.length === REVIEWS_WANTED && (c.reviews ?? []).length === REVIEWS_WANTED &&
-            (verdicts.size > 1 || verdicts.has("unsure") || (verdicts.has("planet-like") && cheap));
-          this.q("INSERT INTO reviews (id, tic, n, reviewers, priority, split) VALUES (?, ?, ?, ?, ?, ?)", id, c.tic, who.length, JSON.stringify(who), c.priority ?? 0, split ? 1 : 0);
+          const cheap = normal.some((r) => !/fable/i.test(r.model ?? ""));
+          const due = normal.length >= REVIEWS_WANTED && !(c.reviews ?? []).some((r) => r.tiebreak);
+          const split = !due ? 0 : verdicts.size === 1 && verdicts.has("planet-like") ? (cheap ? 2 : 0) : 1;
+          this.q("INSERT INTO reviews (id, tic, n, reviewers, priority, split) VALUES (?, ?, ?, ?, ?, ?)", id, c.tic, who.length, JSON.stringify(who), c.priority ?? 0, split);
         }
       }
       this.q("DELETE FROM files WHERE name = ?", name);
