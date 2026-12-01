@@ -108,7 +108,7 @@ export class Desk extends DurableObject {
   }
 
   // an agent's running commentary, shown live on the site; also counts as a heartbeat
-  note(id, text) {
+  addNote(id, text) {
     const now = Date.now();
     this.expire(now);
     const l = this.q("UPDATE leases SET last_beat_at = ? WHERE id = ? RETURNING *", now, id)[0];
@@ -118,7 +118,7 @@ export class Desk extends DurableObject {
     return [200, { ok: true }];
   }
 
-  notes(tic, after) {
+  getNotes(tic, after) {
     return this.q("SELECT id, at, handle, model, candidate, text FROM notes WHERE tic = ? AND id > ? ORDER BY id DESC LIMIT 300", tic, after).reverse();
   }
 
@@ -232,7 +232,7 @@ export default {
     if (route === "GET /notes") {
       const t = tic(p.get("tic") ?? "");
       if (t == null) return json(400, { error: "tic must be a TIC id (digits)" });
-      return json(200, { notes: await desk.notes(t, Number(p.get("after")) || 0) });
+      return json(200, { notes: await desk.getNotes(t, Number(p.get("after")) || 0) });
     }
     if (route === "POST /beat" || route === "POST /release" || route === "POST /note") {
       const id = p.get("lease") ?? "";
@@ -241,7 +241,7 @@ export default {
       if (route === "POST /note") {
         const body = p.has("text") ? "" : await req.text(); // ?text=, or a form body (curl --data-urlencode)
         const t = text(p.get("text") ?? new URLSearchParams(body).get("text") ?? body, 300);
-        return t ? json(...(await desk.note(id, t))) : json(400, { error: "text: 1-300 characters" });
+        return t ? json(...(await desk.addNote(id, t))) : json(400, { error: "text: 1-300 characters" });
       }
       const result = p.get("result"), pr = p.get("pr") ?? "";
       if (!RESULTS.includes(result)) return json(400, { error: `result must be one of ${RESULTS.join(", ")}` });
