@@ -25,10 +25,11 @@ const WEDGE = { "planet-like": "fill-good", unsure: "fill-muted", "false-positiv
 function Pie({ c }) {
   const order = ["planet-like", "unsure", "false-positive"];
   const got = c.reviews.map((r) => r.verdict).sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  const pt = (i) => { const a = (2 * Math.PI * i) / REVIEWS_WANTED - Math.PI / 2; return `${6 + 5 * Math.cos(a)} ${6 + 5 * Math.sin(a)}`; };
+  const slots = Math.max(REVIEWS_WANTED, got.length); // a tiebreak review makes it four
+  const pt = (i) => { const a = (2 * Math.PI * i) / slots - Math.PI / 2; return `${6 + 5 * Math.cos(a)} ${6 + 5 * Math.sin(a)}`; };
   return (
     <svg viewBox="0 0 12 12" className="inline size-4 align-[-3px]" role="img" aria-label={got.join(", ")}>
-      {got.slice(0, REVIEWS_WANTED).map((v, i) => <path key={i} d={`M6 6L${pt(i)}A5 5 0 0 1 ${pt(i + 1)}Z`} className={WEDGE[v]} />)}
+      {got.map((v, i) => <path key={i} d={`M6 6L${pt(i)}A5 5 0 0 1 ${pt(i + 1)}Z`} className={WEDGE[v]} />)}
       <circle cx="6" cy="6" r="5" fill="none" className="stroke-muted" strokeWidth="1" />
     </svg>
   );

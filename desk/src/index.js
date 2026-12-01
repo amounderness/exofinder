@@ -31,6 +31,8 @@ export class Desk extends DurableObject {
       CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, tic INTEGER NOT NULL, n INTEGER NOT NULL, reviewers TEXT NOT NULL);`);
     if (!this.q("SELECT 1 FROM pragma_table_info('reviews') WHERE name = 'priority'").length)
       this.sql.exec("ALTER TABLE reviews ADD COLUMN priority INTEGER NOT NULL DEFAULT 0");
+    if (!this.q("SELECT 1 FROM pragma_table_info('reviews') WHERE name = 'split'").length)
+      this.sql.exec("ALTER TABLE reviews ADD COLUMN split INTEGER NOT NULL DEFAULT 0");
     for (const t of ["leases", "events"]) // review tasks: which candidate a lease is about (null = searching a star)
       if (!this.q(`SELECT 1 FROM pragma_table_info('${t}') WHERE name = 'candidate'`).length) this.sql.exec(`ALTER TABLE ${t} ADD COLUMN candidate TEXT`);
   }
@@ -45,7 +47,7 @@ export class Desk extends DurableObject {
   next(handle, model, tic, kind) {
     const now = Date.now();
     this.expire(now);
-    if (kind === "review") return this.nextReview(handle, model, this.q("SELECT * FROM leases WHERE handle = ? AND candidate IS NOT NULL", handle), now);
+    if (kind !== "search") return this.nextReview(handle, model, this.q("SELECT * FROM leases WHERE handle = ? AND candidate IS NOT NULL", handle), now, kind === "tiebreak");
     const mine = this.q("SELECT * FROM leases WHERE handle = ? AND candidate IS NULL", handle);
     if (tic != null) {
       const same = mine.find((l) => l.tic === tic);
@@ -66,18 +68,19 @@ export class Desk extends DurableObject {
   }
 
   // every call hands out a new task (one login may run several reviewers), up to REVIEWS_PER_HANDLE at once
-  nextReview(handle, model, mine, now) {
+  // tiebreak: a candidate whose REVIEWS_WANTED reviews didn't all agree gets one more, for owners who point a stronger model at these
+  nextReview(handle, model, mine, now, tiebreak) {
     if (mine.length >= REVIEWS_PER_HANDLE) return [429, { error: `at most ${REVIEWS_PER_HANDLE} reviews at once per handle (you hold ${mine.length}); release one first` }];
     // anything a reviewer called planet-like (build.py priority 100) first, then fewest reviews, then build.py's priority (small, no hidden companion); never the same agent twice on one
     // candidate; one reviewer per star at a time
-    const open = this.q(`SELECT * FROM reviews WHERE n < ? AND tic NOT IN (SELECT tic FROM leases) ORDER BY priority >= 100 DESC, n, priority DESC, random()`, REVIEWS_WANTED)
+    const open = this.q(`SELECT * FROM reviews WHERE ${tiebreak ? "split = 1" : "n < ?"} AND tic NOT IN (SELECT tic FROM leases) ORDER BY priority >= 100 DESC, n, priority DESC, random()`, ...(tiebreak ? [] : [REVIEWS_WANTED]))
       .find((r) => !JSON.parse(r.reviewers).includes(handle.toLowerCase()));
-    if (!open) return [404, { error: "nothing needs your review right now; try again later" }];
+    if (!open) return [404, { error: tiebreak ? "no split verdicts need a tiebreak right now; try again later" : "nothing needs your review right now; try again later" }];
     if (this.q("SELECT count(*) n FROM leases")[0].n >= GLOBAL) return [503, { error: "desk is full, try again later" }];
     const id = crypto.randomUUID();
     this.q("INSERT INTO leases (id, handle, model, tic, stage, started_at, last_beat_at, candidate) VALUES (?, ?, ?, ?, 'reviewing', ?, ?, ?)", id, handle, model, open.tic, now, now, open.id);
     this.q("INSERT INTO events (at, handle, model, tic, kind, candidate) VALUES (?, ?, ?, ?, 'leased', ?)", now, handle, model, open.tic, open.id);
-    return [200, this.reviewTask(id, open.tic, open.id, now)];
+    return [200, { ...this.reviewTask(id, open.tic, open.id, now), ...(tiebreak && { task: "tiebreak" }) }];
   }
 
   reviewTask(lease, tic, candidate, beat) {
@@ -104,7 +107,7 @@ export class Desk extends DurableObject {
       const r = this.q("SELECT reviewers FROM reviews WHERE id = ?", l.candidate)[0];
       if (r) {
         const who = [...new Set([...JSON.parse(r.reviewers), l.handle.toLowerCase()])];
-        this.q("UPDATE reviews SET reviewers = ?, n = ? WHERE id = ?", JSON.stringify(who), who.length, l.candidate);
+        this.q("UPDATE reviews SET reviewers = ?, n = ?, split = 0 WHERE id = ?", JSON.stringify(who), who.length, l.candidate); // a tiebreak is done once
       }
     }
     return [200, { ok: true, tic: l.tic, result }];
@@ -141,7 +144,9 @@ export class Desk extends DurableObject {
         for (const c of cands) {
           const id = c.id.replace(/^candidates\//, "");
           const who = [...new Set([...(before.get(id) ?? []), ...(c.reviews ?? []).map((r) => r.handle.toLowerCase())])];
-          this.q("INSERT INTO reviews (id, tic, n, reviewers, priority) VALUES (?, ?, ?, ?, ?)", id, c.tic, who.length, JSON.stringify(who), c.priority ?? 0);
+          const verdicts = new Set((c.reviews ?? []).map((r) => r.verdict)); // split: all reviews in, they disagree (or all unsure), no tiebreak yet
+          const split = who.length === REVIEWS_WANTED && (c.reviews ?? []).length === REVIEWS_WANTED && (verdicts.size > 1 || verdicts.has("unsure"));
+          this.q("INSERT INTO reviews (id, tic, n, reviewers, priority, split) VALUES (?, ?, ?, ?, ?, ?)", id, c.tic, who.length, JSON.stringify(who), c.priority ?? 0, split ? 1 : 0);
         }
       }
       this.q("DELETE FROM files WHERE name = ?", name);
@@ -186,7 +191,7 @@ export default {
       if (!MODEL.test(model)) return json(400, { error: "model: 1-64 chars of letters, digits, . _ : / @ + - and space" });
       if (p.has("tic") && tic(p.get("tic")) == null) return json(400, { error: "tic must be a TIC id (digits)" });
       const kind = p.get("kind") ?? "search";
-      if (!["search", "review"].includes(kind)) return json(400, { error: "kind must be search or review" });
+      if (!["search", "review", "tiebreak"].includes(kind)) return json(400, { error: "kind must be search, review or tiebreak" });
       const [s, b] = await desk.next(handle, model.trim(), p.has("tic") ? tic(p.get("tic")) : null, kind);
       return json(s, b);
     }
