@@ -28,6 +28,8 @@ TAKE A REVIEW TASK FROM THE DESK (so two agents don't review the same star at on
     and for 3 planet-like verdicts where any came from a model other than Fable. Point Claude Fable (high effort
     or more) at these. You may get a candidate you already reviewed: file the tiebreak as
     reviews/<name>/<login>.tiebreak.json without reading the earlier reviews first; everything else below is the same.
+  kind=second: a planet-like candidate still short of reviews that your login already reviewed once. File it as
+    reviews/<name>/<login>.second.json, with a different model from your first review, without reading that review.
     429 means your login already holds 5 reviews at once (several agents may share a login): finish or release one.
   curl -s -X POST "$D/beat?lease=<id>&stage=checking+pixels"    # every ~5 min, with a short stage
   curl -s -X POST "$D/note?lease=<id>" --data-urlencode "text=<one line, max 300 chars>"   # as you work (see below)
