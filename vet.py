@@ -86,11 +86,11 @@ HARMONICS = (1 / 5, 1 / 4, 1 / 3, 1 / 2, 1, 2, 3, 4, 5)
 PERIOD_TOL = 0.002  # true aliases are exact harmonics; near-resonant real planets sit ~0.5-2% off (TOI-270 d/c = 2.010)
 AUTHORS = ("SPOC", "TESS-SPOC", "QLP")  # first one with data wins, so everyone is judged on the same light curve
 ROOT = pathlib.Path(__file__).parent
-CATALOGS = {
+CATALOGS = {  # name: (url, TIC column, period column); epochs come from EPOCH_COLS
     "TOI": ("https://exofop.ipac.caltech.edu/tess/download_toi.php?sort=toi&output=csv", "TIC ID", "Period (days)"),
     "CTOI": ("https://exofop.ipac.caltech.edu/tess/download_ctoi.php?sort=ctoi&output=csv", "TIC ID", "Period (days)"),
     "confirmed": (
-        "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+tic_id,pl_orbper,ra,dec+from+pscomppars"
+        "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+tic_id,pl_orbper,pl_tranmid,ra,dec+from+pscomppars"
         "+where+tic_id+is+not+null&format=csv",
         "tic_id",
         "pl_orbper",
@@ -661,7 +661,13 @@ def known_eb(tic, ra, dec, period, source=None):
     return None
 
 
-@functools.lru_cache  # once per process: the pipeline judges thousands of signals; catalogs change daily at most
+# epoch column and its offset to BTJD (BJD - 2457000) per catalog
+EPOCH_COLS = {"TOI": ("Epoch (BJD)", 2457000), "CTOI": ("Transit Epoch (BJD)", 2457000), "confirmed": ("pl_tranmid", 2457000)}
+# Kepler objects of interest, false positives included: no TIC ids, so they are matched by position (KOI-531, KOI-554)
+KOI_URL = ("https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+kepoi_name,ra,dec,koi_period,koi_time0bk,"
+           "koi_disposition+from+cumulative&format=csv")
+
+
 def sky(v):
     """Degrees from a catalog RA/Dec cell, decimal or sexagesimal ('10:01:24.03'); RA in hours when sexagesimal."""
     if ":" not in v:
@@ -671,10 +677,10 @@ def sky(v):
     return sign * (abs(parts[0]) + parts[1] / 60 + parts[2] / 3600)
 
 
-@functools.lru_cache(maxsize=1)
+@functools.lru_cache(maxsize=1)  # once per process: the pipeline judges thousands of signals; catalogs change daily at most
 def catalogs():
-    """({tic: [(source, period)]}, {tics with a period-less TOI/CTOI}, [(ra, dec, tic, source, period)]) from the TOI, CTOI
-    and confirmed-planet lists. Period-less rows are single-transit candidates: the signal on that star is already known
+    """({tic: [(source, period, epoch_btjd or None)]}, {tics with a period-less TOI/CTOI}, [(ra, dec, tic, source, period,
+    epoch)]) from the TOI, CTOI and confirmed-planet lists, plus Kepler KOIs (positions only, tic 0). Period-less rows are single-transit candidates: the signal on that star is already known
     (257217518). The positions catch TOIs filed under another TIC id for the same star (TIC duplicates and splits)."""
     known, singles, places = {}, set(), []
     for name, (url, tic_col, p_col) in CATALOGS.items():
@@ -696,28 +702,66 @@ def catalogs():
             except ValueError:
                 period = 0.0
             if period > 0:
-                known.setdefault(tic, []).append((name, period))
+                col, off = EPOCH_COLS[name]
+                try:
+                    epoch = float(row.get(col) or "") - off
+                except ValueError:
+                    epoch = None
+                known.setdefault(tic, []).append((name, period, epoch))
                 try:
                     ra, dec = sky(row.get("RA") or row.get("ra") or ""), sky(row.get("Dec") or row.get("dec") or "")
-                    places.append((ra * 15 if ":" in (row.get("RA") or "") else ra, dec, tic, name, period))
+                    places.append((ra * 15 if ":" in (row.get("RA") or "") else ra, dec, tic, name, period, epoch))
                 except ValueError:
                     pass
             elif name != "confirmed":  # blank or ".0": a single-transit TOI/CTOI (TOI-125.04 was listed as ".0")
                 singles.add(tic)
+    try:
+        with urllib.request.urlopen(KOI_URL, timeout=300) as r:
+            for row in csv.DictReader(io.TextIOWrapper(r, "utf-8")):
+                try:  # BKJD = BJD - 2454833
+                    places.append((float(row["ra"]), float(row["dec"]), 0, f"KOI {row['kepoi_name']} ({row['koi_disposition'].lower()})",
+                                   float(row["koi_period"]), float(row["koi_time0bk"]) + 2454833 - 2457000))
+                except ValueError:
+                    pass
+    except Exception as e:
+        raise Fault(f"KOI catalog: {e}")
     return known, singles, places
 
 
 TWIN_ARCSEC = 5  # a TOI this close is the same star under another TIC id, or a companion TESS can't separate (TOI-1992/3351: 3.2")
 
 
-def known_nearby(tic, ra, dec, period):
-    """A known signal at this period filed under a different TIC id within TWIN_ARCSEC (371790428 = TOI-2072 on TIC 900715901)."""
+def known_nearby(tic, ra, dec, period, t0=None, dur=None):
+    """A known signal at this period filed under a different TIC id (or a KOI) within TWIN_ARCSEC (371790428 = TOI-2072 on
+    TIC 900715901; 158561812 = KOI-531)."""
     cosd = np.cos(np.radians(dec))
-    hits = [(abs(np.log(p / period)), f"{source} on TIC {t} ({sep:.1f}\" away)", p)
-            for r, d, t, source, p in catalogs()[2]
+    hits = [(abs(np.log(p / period)), f"{source} on TIC {t} ({sep:.1f}\" away)" if t else f"{source} ({sep:.1f}\" away)", p)
+            for r, d, t, source, p, e in catalogs()[2]
             if t != tic and abs(d - dec) * 3600 < TWIN_ARCSEC
-            and (sep := np.hypot((r - ra) * cosd, d - dec) * 3600) < TWIN_ARCSEC and known_match(p, period)]
+            and (sep := np.hypot((r - ra) * cosd, d - dec) * 3600) < TWIN_ARCSEC and same_known(p, e, period, t0, dur)]
     return min(hits) if hits else None
+
+
+# period ratios at which a known signal can be this one seen with gaps: n:1 and 1:n up to 12 (TOI-6981.01 listed at 7x) and
+# n:2, n:3 (TOI-6045.01 at 3:2). Real neighbouring planets sit at such ratios too, so these also need the transits to line up.
+ALIASES = sorted({n / m for n in range(1, 13) for m in (1, 2, 3)} | {1 / n for n in range(1, 13)})
+
+
+def same_known(known_p, known_t0, period, t0=None, dur=None):
+    """Is this the known signal? Same period or simple harmonic (known_match), or a small-integer period ratio whose
+    transits coincide: the known epoch falls on one of ours, or ours on one of the known."""
+    if known_match(known_p, period):
+        return True
+    if known_t0 is None or t0 is None:
+        return False
+    ratio = known_p / period
+    fits = [r for r in ALIASES if abs(ratio / r - 1) < PERIOD_TOL]
+    if not fits:
+        return False
+    def lands(t, p, ref):  # does time t fall on a transit of ephemeris (p, ref)? allow the period error to grow with cycles
+        cycles = (t - ref) / p
+        return abs(cycles - round(cycles)) * p < (dur or 0.1) + abs(cycles) * p * 2e-4
+    return lands(known_t0, period, t0) or lands(t0, known_p, known_t0)
 
 
 def known_periods():
@@ -753,7 +797,7 @@ def vet(sub, path=None, progress=lambda stage: None):
             return "REJECTED", [f"- already claimed in `{f.name}` by @{c.get('handle')}"], {"failed": ["claimed"]}
     if tic in catalogs()[1]:
         return "REJECTED", ["- known signal: a single-transit TOI/CTOI on this star"], {"failed": ["known"], "known": {"source": "TOI/CTOI single-transit", "period_days": None}}
-    hits = [(abs(np.log(p / period)), source, p) for source, p in known_periods().get(tic, []) if known_match(p, period)]
+    hits = [(abs(np.log(p / period)), source, p) for source, p, e in known_periods().get(tic, []) if same_known(p, e, period, t0, dur)]
     if hits:
         _, source, p = min(hits)
         return "REJECTED", [f"- known signal: {source} period {p} d"], {"failed": ["known"], "known": {"source": source, "period_days": p}}
@@ -761,7 +805,7 @@ def vet(sub, path=None, progress=lambda stage: None):
     rs, tmag, pm, pos, source, ms, logg, dist = star(tic)
     where = {"ra": round(pos[0], 6), "dec": round(pos[1], 6)} if pos else {}  # for the site's sky image
     where |= {"distance_pc": round(dist, 1)} if dist else {}
-    twin = pos and known_nearby(tic, *pos, period)
+    twin = pos and known_nearby(tic, *pos, period, t0, dur)
     if twin:
         return "REJECTED", [f"- known signal: {twin[1]}, period {twin[2]} d"], {"failed": ["known"], "known": {"source": twin[1], "period_days": twin[2]}} | where
     eb = pos and known_eb(tic, *pos, period, source)

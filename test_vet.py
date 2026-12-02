@@ -203,6 +203,11 @@ def online():
     for tic, p in [(371790428, 3.168), (147340930, 4.31151)]:  # TOI-2072.01 on TIC 900715901, TOI-3351.01 on 941340744
         assert vet.known_nearby(tic, *vet.star(tic)[3], p), tic
     assert vet.known_nearby(300381700, *vet.star(300381700)[3], 3.14524) is None  # a new signal beside TOI-7387.01 stays
+    # aliases of known signals, caught only when the transits line up: TOI-6981.01 listed at 7x, TOI-6045.01 at 3:2
+    assert vet.same_known(425.450696267, *[e for _, p, e in vet.catalogs()[0][443823169] if p > 400][:1], 60.779, 2559.05, 0.1)
+    assert not vet.same_known(7.0, 1500.0, 2.0, 1501.0, 0.1)  # 7:2 but transits never coincide: a neighbouring planet, kept
+    # Kepler objects of interest by position (KOI-531.01, a published blend)
+    assert "K00531.01" in vet.known_nearby(158561812, 287.69119, 47.546902, 3.687469832)[1]
     assert 257217518 in vet.catalogs()[1]  # period-less single-transit CTOI (agent review found it slipped through)
     known = vet.known_periods()
     for name, tic, p in (("TOI-1708.01, catalogued period 0.25% off", 241173474, 11.47023), ("TOI-4635 at a quarter of its period", 337129672, 12.2769)):

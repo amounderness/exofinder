@@ -155,7 +155,7 @@ def shortlist():
     out = []
     for r in signals():
         tic, p = int(r["ticid"]), num(r, "tce_period")
-        if tic in singles or any(vet.known_match(kp, p) for _, kp in known.get(tic, [])) or not all(cuts(r).values()):
+        if tic in singles or any(vet.same_known(kp, ke, p, num(r, "tce_time0bt"), num(r, "tce_duration") / 24) for _, kp, ke in known.get(tic, [])) or not all(cuts(r).values()):
             continue
         if any(abs(p / ORBIT / k - 1) < 0.02 for k in (0.5, 1, 2)):
             continue
