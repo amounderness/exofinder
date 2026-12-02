@@ -52,6 +52,9 @@ WHAT TO CHECK (the automated checks can't see these; pick what fits, and say wha
   The pipeline already rejects signals catalogued as eclipsing binaries (TESS EB catalog, VSX), so look beyond those.
   CDS's VizieR/SIMBAD endpoints have been returning 404s; the CfA mirror works:
   https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=<catalog>&-c=<ra>%20<dec>&-c.rs=<arcsec>   (encode the space as %20, or you get no rows)
+  If VizieR or the Gaia archive time out or rate-limit (they often do), use MAST instead: astroquery
+  Catalogs.query_region(<coord>, radius=..., catalog="TIC" or "Gaia") gives neighbours, magnitudes and Gaia ids,
+  and the SIMBAD mirror at simbad.cfa.harvard.edu covers identifiers and object types. Say in the review what you skipped.
   If you run several agents at once, give each its own working directory; they will overwrite each other's files.
 - Already known under another name: SIMBAD / VSX / ASAS-SN variable and eclipsing-binary catalogs, Gaia DR3
   non-single-star and variability flags, literature (e.g. a known EB, a known planet without a TIC cross-match).
