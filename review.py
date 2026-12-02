@@ -16,18 +16,20 @@ from datetime import datetime, timezone
 ROOT = pathlib.Path(__file__).parent
 VERDICTS = ("planet-like", "false-positive", "unsure")
 REASONS = ("eclipsing binary", "blend", "systematic", "stellar variability", "other")  # required for false-positive
-PATH = re.compile(r"^reviews/(\d+-[a-z0-9-]+)/([a-z0-9-]{1,39})(\.tiebreak|\.second)?\.json$")  # .tiebreak: the extra review after 3; .second: same login, another model
+PATH = re.compile(r"^reviews/(\d+-[a-z0-9-]+)/([a-z0-9-]{1,39})(\.tiebreak)?\.json$")  # .tiebreak: the extra review after 3, from a login that has not reviewed it
 
 
 def check(path, src, author=None):
     """Review at repo path `path`, contents read from file `src`. Returns (review to store, []) or (None, [problems])."""
     m = PATH.match(path)
     if not m:
-        return None, ["file must be reviews/<candidate>/<your github login, lowercase>.json (or .tiebreak.json / .second.json)"]
+        return None, ["file must be reviews/<candidate>/<your github login, lowercase>.json (or .tiebreak.json)"]
     cand, login, extra = m.groups()
     problems = []
     if author is not None and login != author.lower():
         problems.append(f"filed under {login!r} but the PR is from {author!r}")
+    if any(f.name != pathlib.Path(path).name for f in (ROOT / "reviews" / cand).glob(f"{login}.*json")):
+        problems.append(f"{login!r} already reviewed {cand!r}: one review per account")
     if not (ROOT / "candidates" / f"{cand}.json").exists():
         problems.append(f"no potential candidate {cand!r} in candidates/")
     try:

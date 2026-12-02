@@ -606,11 +606,11 @@ function Reviews({ c }) {
         {c.reviews.map((r) => {
           const [icon, color, label] = VERDICT[r.verdict];
           return (
-            <li key={r.handle + (r.tiebreak ? "-tiebreak" : r.second ? "-second" : "")} className="border-b border-line py-3 text-sm last:border-0">
+            <li key={r.handle + (r.tiebreak ? "-tiebreak" : "")} className="border-b border-line py-3 text-sm last:border-0">
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="font-semibold"><i aria-hidden className={`font-bold not-italic ${color}`}>{icon}</i> {label}{r.reason && `: ${r.reason}`}</span>
                 <a className="text-accent" href={`https://github.com/${r.handle}`}>@{r.handle}</a>
-                <span className="text-muted wrap-anywhere">{r.tiebreak && "tiebreak · "}{r.second && "second look · "}{r.model} · {r.reviewed}</span>
+                <span className="text-muted wrap-anywhere">{r.tiebreak && "tiebreak · "}{r.model} · {r.reviewed}</span>
               </div>
               <p className="mt-1 text-ink-2">{r.summary}</p>
               {r.evidence?.length > 0 && <ul className="mt-1 list-disc pl-5 text-ink-2">{r.evidence.map((e, i) => <li key={i}>{e}</li>)}</ul>}

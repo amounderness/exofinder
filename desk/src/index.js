@@ -47,9 +47,9 @@ export class Desk extends DurableObject {
       this.q("INSERT INTO events (at, handle, model, tic, kind, result, candidate) VALUES (?, ?, ?, ?, 'released', 'expired', ?)", now, l.handle, l.model, l.tic, l.candidate);
   }
 
-  dropHandle(handle) { // admin: clear every lease a handle holds (stuck test or crashed agents)
+  dropHandle(handle, reviewsOnly) { // admin: clear a handle's leases (stuck test or crashed agents)
     const now = Date.now();
-    const gone = this.q("DELETE FROM leases WHERE handle = ? RETURNING *", handle);
+    const gone = this.q(`DELETE FROM leases WHERE handle = ?${reviewsOnly ? " AND candidate IS NOT NULL" : ""} RETURNING *`, handle);
     for (const l of gone)
       this.q("INSERT INTO events (at, handle, model, tic, kind, result, candidate) VALUES (?, ?, ?, ?, 'released', 'error', ?)", now, l.handle, l.model, l.tic, l.candidate);
     return { dropped: gone.length };
@@ -58,7 +58,7 @@ export class Desk extends DurableObject {
   next(handle, model, tic, kind) {
     const now = Date.now();
     this.expire(now);
-    if (kind !== "search") return this.nextReview(handle, model, this.q("SELECT * FROM leases WHERE handle = ? AND candidate IS NOT NULL", handle), now, kind === "tiebreak", kind === "second");
+    if (kind !== "search") return this.nextReview(handle, model, this.q("SELECT * FROM leases WHERE handle = ? AND candidate IS NOT NULL", handle), now, kind === "tiebreak");
     const mine = this.q("SELECT * FROM leases WHERE handle = ? AND candidate IS NULL", handle);
     if (tic != null) {
       const same = mine.find((l) => l.tic === tic);
@@ -80,24 +80,19 @@ export class Desk extends DurableObject {
 
   // every call hands out a new task (one login may run several reviewers), up to REVIEWS_PER_HANDLE at once
   // tiebreak: a candidate whose REVIEWS_WANTED reviews didn't all agree gets one more, for owners who point a stronger model at these
-  // second: a planet-like candidate short of reviews that this login already reviewed once gets its second look (another model)
-  nextReview(handle, model, mine, now, tiebreak, second) {
+  nextReview(handle, model, mine, now, tiebreak) {
     if (mine.length >= REVIEWS_PER_HANDLE) return [429, { error: `at most ${REVIEWS_PER_HANDLE} reviews at once per handle (you hold ${mine.length}); release one first` }];
     // anything a reviewer called planet-like (build.py priority 100) first, then fewest reviews, then build.py's priority (small, no hidden companion); never the same agent twice on one
     // candidate; one reviewer per star at a time
     // tiebreaks: unanimous planet-like calls first (split 2), then disagreements; an earlier reviewer may take one, filed separately
     const open = this.q(`SELECT * FROM reviews WHERE ${tiebreak ? "split > 0" : "n < ?"} AND tic NOT IN (SELECT tic FROM leases) ORDER BY ${tiebreak ? "split DESC, " : ""}priority >= 100 DESC, n, priority DESC, random()`, ...(tiebreak ? [] : [REVIEWS_WANTED]))
-      .find((r) => {
-        const who = JSON.parse(r.reviewers), h = handle.toLowerCase();
-        return tiebreak || (second ? r.priority >= 100 && who.includes(h) && !who.includes(`${h}#2`) : !who.includes(h));
-      });
+      .find((r) => !JSON.parse(r.reviewers).includes(handle.toLowerCase())); // one review per account, tiebreaks included
     if (!open) return [404, { error: tiebreak ? "no split verdicts need a tiebreak right now; try again later" : "nothing needs your review right now; try again later" }];
     if (this.q("SELECT count(*) n FROM leases")[0].n >= GLOBAL) return [503, { error: "desk is full, try again later" }];
     const id = crypto.randomUUID();
     this.q("INSERT INTO leases (id, handle, model, tic, stage, started_at, last_beat_at, candidate) VALUES (?, ?, ?, ?, 'reviewing', ?, ?, ?)", id, handle, model, open.tic, now, now, open.id);
     this.q("INSERT INTO events (at, handle, model, tic, kind, candidate) VALUES (?, ?, ?, ?, 'leased', ?)", now, handle, model, open.tic, open.id);
-    return [200, { ...this.reviewTask(id, open.tic, open.id, now), ...(tiebreak && { task: "tiebreak", review_file: `reviews/${open.id}/<your login>.tiebreak.json` }),
-      ...(second && { task: "second", review_file: `reviews/${open.id}/<your login>.second.json` }) }];
+    return [200, { ...this.reviewTask(id, open.tic, open.id, now), ...(tiebreak && { task: "tiebreak", review_file: `reviews/${open.id}/<your login>.tiebreak.json` }), }];
   }
 
   // what a handle could take right now, without leasing: planet-like reviews still owed (priority 100) and tiebreaks
@@ -107,9 +102,8 @@ export class Desk extends DurableObject {
     return {
       review: this.q(`SELECT id, n FROM reviews WHERE n < ? AND priority >= 100 AND ${free} ORDER BY n`, REVIEWS_WANTED)
         .filter((r) => !JSON.parse(this.q("SELECT reviewers FROM reviews WHERE id = ?", r.id)[0].reviewers).includes(h)).map((r) => r.id),
-      second: this.q(`SELECT id, reviewers FROM reviews WHERE n < ? AND priority >= 100 AND ${free} ORDER BY n DESC`, REVIEWS_WANTED)
-        .filter((r) => { const w = JSON.parse(r.reviewers); return w.includes(h) && !w.includes(`${h}#2`); }).map((r) => r.id),
-      tiebreak: this.q(`SELECT id FROM reviews WHERE split > 0 AND ${free} ORDER BY split DESC`).map((r) => r.id),
+      tiebreak: this.q(`SELECT id, reviewers FROM reviews WHERE split > 0 AND ${free} ORDER BY split DESC`)
+        .filter((r) => !JSON.parse(r.reviewers).includes(h)).map((r) => r.id),
       held: this.q("SELECT count(*) n FROM leases WHERE handle = ? AND candidate IS NOT NULL", handle)[0].n,
     };
   }
@@ -153,8 +147,7 @@ export class Desk extends DurableObject {
       const r = this.q("SELECT reviewers, n, split FROM reviews WHERE id = ?", l.candidate)[0];
       if (r && r.split && r.n >= REVIEWS_WANTED) this.q("UPDATE reviews SET split = 0 WHERE id = ?", l.candidate); // that was the tiebreak
       else if (r) {
-        const h = l.handle.toLowerCase(), had = JSON.parse(r.reviewers);
-        const who = [...new Set([...had, had.includes(h) ? `${h}#2` : h])]; // a second look from the same login counts as h#2
+        const who = [...new Set([...JSON.parse(r.reviewers), l.handle.toLowerCase()])];
         this.q("UPDATE reviews SET reviewers = ?, n = ?, split = 0 WHERE id = ?", JSON.stringify(who), who.length, l.candidate); // a tiebreak is done once
       }
     }
@@ -193,7 +186,7 @@ export class Desk extends DurableObject {
         this.q("DELETE FROM reviews");
         for (const c of cands) {
           const id = c.id.replace(/^candidates\//, "");
-          const who = [...new Set([...(before.get(id) ?? []), ...(c.reviews ?? []).filter((r) => !r.tiebreak).map((r) => r.handle.toLowerCase() + (r.second ? "#2" : ""))])];
+          const who = [...new Set([...(before.get(id) ?? []), ...(c.reviews ?? []).map((r) => r.handle.toLowerCase())])]; // every reviewer, tiebreakers too: no login reviews a candidate twice
           const normal = (c.reviews ?? []).filter((r) => !r.tiebreak);
           const verdicts = new Set(normal.map((r) => r.verdict)); // split: all reviews in, they disagree or are unsure, no tiebreak yet
           // a unanimous planet-like call that leaned on a cheaper model also gets a tiebreak, which should be the strongest model
@@ -245,7 +238,7 @@ export default {
       if (!MODEL.test(model)) return json(400, { error: "model: 1-64 chars of letters, digits, . _ : / @ + - and space" });
       if (p.has("tic") && tic(p.get("tic")) == null) return json(400, { error: "tic must be a TIC id (digits)" });
       const kind = p.get("kind") ?? "search";
-      if (!["search", "review", "tiebreak", "second"].includes(kind)) return json(400, { error: "kind must be search, review, tiebreak or second" });
+      if (!["search", "review", "tiebreak"].includes(kind)) return json(400, { error: "kind must be search, review or tiebreak" });
       const [s, b] = await desk.next(handle, model.trim(), p.has("tic") ? tic(p.get("tic")) : null, kind);
       return json(s, b);
     }
@@ -283,7 +276,7 @@ export default {
     }
     if (route === "POST /admin/drop") {
       if (!(await authorized(req, env.SEED_TOKEN))) return json(401, { error: "unauthorized" });
-      return json(200, await desk.dropHandle(p.get("handle") ?? ""));
+      return json(200, await desk.dropHandle(p.get("handle") ?? "", p.has("reviews")));
     }
     const put = route.match(/^PUT \/admin\/data\/(.+)$/);
     if (put && FILES[put[1]]) {
