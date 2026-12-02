@@ -90,7 +90,7 @@ CATALOGS = {
     "TOI": ("https://exofop.ipac.caltech.edu/tess/download_toi.php?sort=toi&output=csv", "TIC ID", "Period (days)"),
     "CTOI": ("https://exofop.ipac.caltech.edu/tess/download_ctoi.php?sort=ctoi&output=csv", "TIC ID", "Period (days)"),
     "confirmed": (
-        "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+tic_id,pl_orbper+from+pscomppars"
+        "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+tic_id,pl_orbper,ra,dec+from+pscomppars"
         "+where+tic_id+is+not+null&format=csv",
         "tic_id",
         "pl_orbper",
@@ -662,10 +662,21 @@ def known_eb(tic, ra, dec, period, source=None):
 
 
 @functools.lru_cache  # once per process: the pipeline judges thousands of signals; catalogs change daily at most
+def sky(v):
+    """Degrees from a catalog RA/Dec cell, decimal or sexagesimal ('10:01:24.03'); RA in hours when sexagesimal."""
+    if ":" not in v:
+        return float(v)
+    parts = [float(x) for x in v.split(":")]
+    sign = -1 if v.strip().startswith("-") else 1
+    return sign * (abs(parts[0]) + parts[1] / 60 + parts[2] / 3600)
+
+
+@functools.lru_cache(maxsize=1)
 def catalogs():
-    """({tic: [(source, period)]}, {tics with a period-less TOI/CTOI}) from the TOI, CTOI and confirmed-planet lists.
-    Period-less rows are single-transit candidates: the signal on that star is already known (257217518)."""
-    known, singles = {}, set()
+    """({tic: [(source, period)]}, {tics with a period-less TOI/CTOI}, [(ra, dec, tic, source, period)]) from the TOI, CTOI
+    and confirmed-planet lists. Period-less rows are single-transit candidates: the signal on that star is already known
+    (257217518). The positions catch TOIs filed under another TIC id for the same star (TIC duplicates and splits)."""
+    known, singles, places = {}, set(), []
     for name, (url, tic_col, p_col) in CATALOGS.items():
         for attempt in range(3):  # ExoFOP is often slow for minutes at a time
             try:
@@ -686,9 +697,27 @@ def catalogs():
                 period = 0.0
             if period > 0:
                 known.setdefault(tic, []).append((name, period))
+                try:
+                    ra, dec = sky(row.get("RA") or row.get("ra") or ""), sky(row.get("Dec") or row.get("dec") or "")
+                    places.append((ra * 15 if ":" in (row.get("RA") or "") else ra, dec, tic, name, period))
+                except ValueError:
+                    pass
             elif name != "confirmed":  # blank or ".0": a single-transit TOI/CTOI (TOI-125.04 was listed as ".0")
                 singles.add(tic)
-    return known, singles
+    return known, singles, places
+
+
+TWIN_ARCSEC = 5  # a TOI this close is the same star under another TIC id, or a companion TESS can't separate (TOI-1992/3351: 3.2")
+
+
+def known_nearby(tic, ra, dec, period):
+    """A known signal at this period filed under a different TIC id within TWIN_ARCSEC (371790428 = TOI-2072 on TIC 900715901)."""
+    cosd = np.cos(np.radians(dec))
+    hits = [(abs(np.log(p / period)), f"{source} on TIC {t} ({sep:.1f}\" away)", p)
+            for r, d, t, source, p in catalogs()[2]
+            if t != tic and abs(d - dec) * 3600 < TWIN_ARCSEC
+            and (sep := np.hypot((r - ra) * cosd, d - dec) * 3600) < TWIN_ARCSEC and known_match(p, period)]
+    return min(hits) if hits else None
 
 
 def known_periods():
@@ -732,6 +761,9 @@ def vet(sub, path=None, progress=lambda stage: None):
     rs, tmag, pm, pos, source, ms, logg, dist = star(tic)
     where = {"ra": round(pos[0], 6), "dec": round(pos[1], 6)} if pos else {}  # for the site's sky image
     where |= {"distance_pc": round(dist, 1)} if dist else {}
+    twin = pos and known_nearby(tic, *pos, period)
+    if twin:
+        return "REJECTED", [f"- known signal: {twin[1]}, period {twin[2]} d"], {"failed": ["known"], "known": {"source": twin[1], "period_days": twin[2]}} | where
     eb = pos and known_eb(tic, *pos, period, source)
     if eb:
         return "REJECTED", [f"- known eclipsing binary: {eb[0]}, period {eb[1]} d"], {"failed": ["known"], "known": {"source": eb[0], "period_days": eb[1], "eb": eb[2] == "eb", "kind": eb[2]}} | where

@@ -6,7 +6,6 @@
   "model": "pipeline: SPOC TCE + vet.py",
   "notes": "SPOC TCE 00147340930-01 (run tess2018206190142-s0001-s0065), not a known TOI/CTOI/planet; judged by vet.py.",
   "handle": "colindm",
-  "accepted": "2026-11-30",
   "vet": {
     "depth_ppm": 7011.6,
     "snr": 164.73,
@@ -1098,8 +1097,14 @@
       "offset_sigma": 4.1,
       "sectors": 4
     },
-    "failed": [],
-    "distance_pc": 388.8
+    "failed": [
+      "known"
+    ],
+    "distance_pc": 388.8,
+    "known": {
+      "source": "TOI on TIC 941340744 (0.1\" away)",
+      "period_days": 4.311529
+    }
   },
   "checks": [
     {
@@ -1167,5 +1172,6 @@
       "ok": true,
       "detail": "dimming source 4.5\" from the target (4.1 sigma, 4 sectors; fails if > 10.5\" and >= 3.0 sigma): blend from a neighbouring star?"
     }
-  ]
+  ],
+  "checked": "2026-12-02"
 }

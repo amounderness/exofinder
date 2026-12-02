@@ -199,6 +199,10 @@ def online():
     finally:
         vet.known_periods, vet.known_eb, vet.accepted, vet.catalogs = real, real_eb, real_acc, real_cat
     assert 52368076 in vet.catalogs()[1]  # TOI-125.04: single transit listed with period ".0"
+    # TOIs filed under another TIC id for the same star (TIC duplicates/splits): agent reviews found these slipped through
+    for tic, p in [(371790428, 3.168), (147340930, 4.31151)]:  # TOI-2072.01 on TIC 900715901, TOI-3351.01 on 941340744
+        assert vet.known_nearby(tic, *vet.star(tic)[3], p), tic
+    assert vet.known_nearby(300381700, *vet.star(300381700)[3], 3.14524) is None  # a new signal beside TOI-7387.01 stays
     assert 257217518 in vet.catalogs()[1]  # period-less single-transit CTOI (agent review found it slipped through)
     known = vet.known_periods()
     for name, tic, p in (("TOI-1708.01, catalogued period 0.25% off", 241173474, 11.47023), ("TOI-4635 at a quarter of its period", 337129672, 12.2769)):
