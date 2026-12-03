@@ -1,0 +1,23 @@
+# Runs the offline tests and a full build (without uploading) on every PR or push to main that changes Python code,
+# so a change that breaks build.py or vet.py shows up as a failed check instead of a failed publish.
+name: test
+on:
+  pull_request:
+    paths: ["**.py", "requirements.txt", ".github/workflows/test.yml"]
+  push:
+    branches: [main]
+    paths: ["**.py", "requirements.txt", ".github/workflows/test.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python test_vet.py
+      - name: Build data.json (not uploaded)
+        run: python build.py
