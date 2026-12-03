@@ -211,7 +211,7 @@ def online():
     assert 257217518 in vet.catalogs()[1]  # period-less single-transit CTOI (agent review found it slipped through)
     known = vet.known_periods()
     for name, tic, p in (("TOI-1708.01, catalogued period 0.25% off", 241173474, 11.47023), ("TOI-4635 at a quarter of its period", 337129672, 12.2769)):
-        assert any(vet.known_match(kp, p) for _, kp in known.get(tic, [])), name
+        assert any(vet.known_match(kp, p) for _, kp, *_ in known.get(tic, [])), name
     for name, (tic, p) in CATALOGUED_EBS.items():
         pos, source = vet.star(tic)[3:5]
         eb = vet.known_eb(tic, *pos, p, source)

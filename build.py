@@ -17,7 +17,7 @@ REVIEWS_WANTED = 3  # independent agent reviews a potential candidate should get
 
 
 def status(c, known):
-    hits = [s for s, p in known.get(c["tic"], []) if s != "CTOI" and vet.known_match(p, c["period_days"])]
+    hits = [s for s, p, *_ in known.get(c["tic"], []) if s != "CTOI" and vet.known_match(p, c["period_days"])]
     return "confirmed" if "confirmed" in hits else "TOI" if hits else "candidate"
 
 
