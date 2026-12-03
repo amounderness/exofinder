@@ -96,6 +96,13 @@ def offline():
         assert json.loads(path.read_text())["checks"], path
     finally:
         vet.ROOT = root
+    # build.py reads vet.known_periods() entries as (name, period, epoch); a shape mismatch broke publish on 2026-12-02
+    import build
+    known = {1: [("confirmed", 3.0, 1500.0)], 2: [("TOI", 7.0, 1500.0)], 3: [("CTOI", 5.0, 1500.0)]}
+    assert build.status({"tic": 1, "period_days": 3.0}, known) == "confirmed"
+    assert build.status({"tic": 2, "period_days": 7.0}, known) == "TOI"
+    assert build.status({"tic": 3, "period_days": 5.0}, known) == "candidate"  # a CTOI alone does not make a TOI
+    assert build.status({"tic": 4, "period_days": 2.0}, known) == "candidate"
     print("offline ok")
 
 
