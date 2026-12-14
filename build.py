@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+import warnings
 import xml.etree.ElementTree as ET
 from collections import Counter
 from datetime import datetime, timezone
@@ -113,15 +114,29 @@ def feed(items):
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
+def load_reviews(folder):
+    """Count only processed reviews. Never manufacture attribution for a raw submission."""
+    required = {"candidate", "handle", "reviewed"}
+    reviews = {}
+    for f in sorted(folder.glob("*/*.json")):
+        r = json.loads(f.read_text())
+        if not isinstance(r, dict):
+            raise ValueError(f"invalid review record: {f}")
+        if required.isdisjoint(r) and "verdict" in r:
+            warnings.warn(f"unprocessed review excluded from totals: {f}", stacklevel=2)
+            continue
+        if not all(isinstance(r.get(k), str) and r[k].strip() for k in required | {"verdict"}):
+            raise ValueError(f"incomplete review record: {f}")
+        reviews.setdefault(r["candidate"], []).append(r)
+    return reviews
+
+
 def main():
     try:
         known = vet.known_periods()
     except vet.Fault:
         known = {}  # statuses refresh on the next build
-    reviews = {}
-    for f in sorted((vet.ROOT / "reviews").glob("*/*.json")):
-        r = json.loads(f.read_text())
-        reviews.setdefault(r["candidate"], []).append(r)
+    reviews = load_reviews(vet.ROOT / "reviews")
     cands = sorted(load("candidates"), key=lambda c: c["accepted"], reverse=True)
     for c in cands:
         c["status"] = status(c, known)

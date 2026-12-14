@@ -3,6 +3,7 @@ import json
 import pathlib
 import sys
 import tempfile
+import warnings
 
 import numpy as np
 
@@ -98,6 +99,27 @@ def offline():
         vet.ROOT = root
     # build.py reads vet.known_periods() entries as (name, period, epoch); a shape mismatch broke publish on 2026-12-02
     import build
+    with tempfile.TemporaryDirectory() as temp:
+        folder = pathlib.Path(temp)
+        (folder / "1-a").mkdir()
+        raw = folder / "1-a" / "raw.json"
+        original = '{"verdict":"planet-like","summary":"unprocessed"}'
+        raw.write_text(original)
+        valid = {"candidate": "1-a", "handle": "tester", "reviewed": "2026-12-01", "verdict": "planet-like"}
+        processed = folder / "1-a" / "tester.json"
+        processed.write_text(json.dumps(valid))
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            assert build.load_reviews(folder) == {"1-a": [valid]}
+            assert len(caught) == 1 and "raw.json" in str(caught[0].message)
+        assert raw.read_text() == original
+        raw.write_text('{"candidate":"1-a","verdict":"planet-like"}')
+        try:
+            build.load_reviews(folder)
+        except ValueError as exc:
+            assert "raw.json" in str(exc)
+        else:
+            raise AssertionError("partially processed review passed validation")
     known = {1: [("confirmed", 3.0, 1500.0)], 2: [("TOI", 7.0, 1500.0)], 3: [("CTOI", 5.0, 1500.0)]}
     assert build.status({"tic": 1, "period_days": 3.0}, known) == "confirmed"
     assert build.status({"tic": 2, "period_days": 7.0}, known) == "TOI"
