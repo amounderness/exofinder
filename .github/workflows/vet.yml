@@ -16,18 +16,19 @@ permissions:
 concurrency: vet # one at a time, so two PRs can't both claim the same signal
 jobs:
   vet:
-    if: github.event.workflow_run.event == 'pull_request'
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      GH_TOKEN: ${{ github.token }}
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
       HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
       HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
     steps:
-      - uses: actions/checkout@v7
-        with: { ref: main }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { ref: main, persist-credentials: false }
       - name: Find PR
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           pr=$(gh pr list --state open --head "$HEAD_BRANCH" --json number,headRefOid,headRepositoryOwner,author |
             jq -c --arg sha "$HEAD_SHA" --arg owner "$HEAD_OWNER" '[.[] | select(.headRefOid == $sha and .headRepositoryOwner.login == $owner)][0] // empty')
@@ -37,13 +38,15 @@ jobs:
           fi
           echo "PR=$(jq -r .number <<< "$pr")" >> "$GITHUB_ENV"
           echo "AUTHOR=$(jq -r .author.login <<< "$pr")" >> "$GITHUB_ENV"
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         if: env.PR != ''
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt
         if: env.PR != ''
       - name: Read submission
         if: env.PR != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           files=$(gh pr diff "$PR" --name-only)
           if [ "$(printf '%s\n' "$files" | wc -l)" -ne 1 ] || ! [[ "$files" =~ ^candidates/[0-9]+-[a-z0-9-]+\.json$ ]] || [ -e "$files" ]; then
@@ -51,6 +54,10 @@ jobs:
             exit 1
           fi
           git fetch -q origin "pull/$PR/head"
+          if [ "$(git rev-parse FETCH_HEAD)" != "$HEAD_SHA" ]; then
+            echo "::error::Submission changed since the trigger. Wait for the new run."
+            exit 1
+          fi
           git show "FETCH_HEAD:$files" > /tmp/submission.json
           tic=$(jq -r .tic /tmp/submission.json 2>/dev/null || true)
           if [[ "$files" != "candidates/$tic-"* ]]; then
@@ -67,23 +74,37 @@ jobs:
           cat report.md
       - name: Save result
         if: env.PR != '' && env.CODE != '2'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           name=$(basename "$FILE")
           [ "$CODE" == 0 ] && git rm -q --ignore-unmatch "checked/$name" # a fixed resubmission replaces its earlier rejection
           git add -A -- candidates $([ -d checked ] && echo checked)
           git diff --cached --quiet && exit 0 # nothing worth keeping (malformed, duplicate, no data)
+          test "$(gh pr view "$PR" --json headRefOid --jq .headRefOid)" = "$HEAD_SHA" || exit 1
           git config user.name "exofinder-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -qm "$([ "$CODE" == 0 ] && echo accept || echo rule out) $name from @$AUTHOR (#$PR)"
-          for i in 1 2 3 4 5; do git push -q origin main && break; sleep $((i * 5)); git pull -q --rebase origin main; done  # the pipeline and other reviews push too
+          for i in 1 2 3 4 5; do
+            if git -c 'credential.https://github.com.helper=!gh auth git-credential' push -q origin main; then
+              break
+            fi
+            [ "$i" -lt 5 ] || exit 1
+            sleep $((i * 5))
+            git pull -q --rebase origin main
+          done
           gh workflow run publish.yml # pushes made with GITHUB_TOKEN don't trigger workflows
       - name: Accept
         if: env.PR != '' && env.CODE == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh pr comment "$PR" --body-file report.md
-          gh pr close "$PR" --delete-branch || true
+          gh pr close "$PR" || true
       - name: Reject or fault
         if: env.PR != '' && env.CODE != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh pr comment "$PR" --body-file report.md
           [ "$CODE" == 2 ] && echo "::error::FAULT (our side): re-run this job later" || echo "::error::REJECTED, see the PR comment"

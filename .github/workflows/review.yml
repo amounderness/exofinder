@@ -15,18 +15,19 @@ permissions:
 concurrency: review
 jobs:
   review:
-    if: github.event.workflow_run.event == 'pull_request'
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      GH_TOKEN: ${{ github.token }}
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
       HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
       HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
     steps:
-      - uses: actions/checkout@v7
-        with: { ref: main }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { ref: main, persist-credentials: false }
       - name: Find PR
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           pr=$(gh pr list --state open --head "$HEAD_BRANCH" --json number,headRefOid,headRepositoryOwner,author |
             jq -c --arg sha "$HEAD_SHA" --arg owner "$HEAD_OWNER" '[.[] | select(.headRefOid == $sha and .headRepositoryOwner.login == $owner)][0] // empty')
@@ -38,6 +39,8 @@ jobs:
           echo "AUTHOR=$(jq -r .author.login <<< "$pr")" >> "$GITHUB_ENV"
       - name: Read review
         if: env.PR != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           files=$(gh pr diff "$PR" --name-only)
           if [ "$(printf '%s\n' "$files" | wc -l)" -ne 1 ] || ! [[ "$files" =~ ^reviews/[0-9]+-[a-z0-9-]+/[a-z0-9-]+(\.tiebreak)?\.json$ ]]; then
@@ -45,10 +48,16 @@ jobs:
             exit 1
           fi
           git fetch -q origin "pull/$PR/head"
+          if [ "$(git rev-parse FETCH_HEAD)" != "$HEAD_SHA" ]; then
+            echo "::error::Submission changed since the trigger. Wait for the new run."
+            exit 1
+          fi
           git show "FETCH_HEAD:$files" > /tmp/review.json
           echo "FILE=$files" >> "$GITHUB_ENV"
       - name: Check and record
         if: env.PR != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set +e
           python3 review.py /tmp/review.json --path "$FILE" --author "$AUTHOR" --out > report.md
@@ -56,10 +65,18 @@ jobs:
           gh pr comment "$PR" --body-file report.md
           [ $code -ne 0 ] && { echo "::error::REJECTED, see the PR comment"; exit 1; }
           set -e
+          test "$(gh pr view "$PR" --json headRefOid --jq .headRefOid)" = "$HEAD_SHA" || exit 1
           git config user.name "exofinder-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$FILE"
           git commit -qm "review $FILE (#$PR)"
-          for i in 1 2 3 4 5; do git push -q origin main && break; sleep $((i * 5)); git pull -q --rebase origin main; done  # the pipeline and other reviews push too
-          gh pr close "$PR" --delete-branch || true # fork branches can't be deleted from here; that's fine
+          for i in 1 2 3 4 5; do
+            if git -c 'credential.https://github.com.helper=!gh auth git-credential' push -q origin main; then
+              break
+            fi
+            [ "$i" -lt 5 ] || exit 1
+            sleep $((i * 5))
+            git pull -q --rebase origin main
+          done
+          gh pr close "$PR" || true
           gh workflow run publish.yml # pushes made with GITHUB_TOKEN don't trigger workflows
